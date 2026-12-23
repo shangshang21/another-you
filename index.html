@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>另一个你</title>
+<meta name="description" content="九个宇宙，九种画法，同一个人。用代码画出来的短片。">
+<meta property="og:title" content="另一个你">
+<meta property="og:description" content="九个宇宙，九种画法，同一个人。用代码画出来的短片。">
+<meta property="og:image" content="preview/cover.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23f08a3c' d='M2 3h12v8h-1v3h-2v-3H9v3H7v-3H5v3H3v-3H2z'/%3E%3Cpath fill='%23221' d='M5 5h1.500v3H5zM9.500 5H11v3H9.500z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="site/style.css">
+</head>
+<body>
+<header>
+  <h1 aria-label="另一个你"><span>另</span><span>一</span><span>个</span><span>你</span></h1>
+  <p>九个宇宙，九种画法，同一个人。<br>画面全部用代码画，配乐用代码写。</p>
+</header>
+<main id="wall" aria-label="九部短片"></main>
+<footer>
+  <p>每一部里都有一个橙色的小方块。它是片子里唯一的橙色。</p>
+  <p><a href="https://github.com/shangshang21/another-you">源码和创作思路</a></p>
+</footer>
+<dialog id="box" aria-label="放映">
+  <div class="stage"><video id="v" playsinline controls preload="none"></video></div>
+  <article>
+    <p class="no"></p><h2></h2><p class="style"></p>
+    <p class="story"></p>
+    <h3>为什么这么画</h3><p class="idea"></p>
+    <h3>怎么画的</h3><p class="how"></p>
+    <nav><button data-go="-1">上一个宇宙</button><button data-go="1">下一个宇宙</button><button data-go="0">回去</button></nav>
+  </article>
+</dialog>
+<script src="site/main.js" type="module"></script>
+</body>
+</html>

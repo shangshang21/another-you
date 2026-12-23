@@ -1,0 +1,36 @@
+@font-face{font-family:F01;src:url(f/01.woff2)}@font-face{font-family:F02;src:url(f/02.woff2)}@font-face{font-family:F03;src:url(f/03.woff2)}@font-face{font-family:F04;src:url(f/04.woff2)}@font-face{font-family:F05;src:url(f/05.woff2)}
+@font-face{font-family:F06;src:url(f/06.woff2);font-weight:100 900}
+:root{--paper:#ece7dc;--ink:#1c1a18;--soft:#6f685e;--or:#f08a3c;--gap:clamp(10px,1.6vw,22px)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--paper);color:var(--ink);font:17px/1.75 F04,"Songti SC","Noto Serif SC",serif;-webkit-text-size-adjust:100%}
+header{max-width:1240px;margin:0 auto;padding:clamp(40px,9vw,120px) clamp(18px,4vw,48px) clamp(28px,5vw,64px);display:grid;grid-template-columns:auto 1fr;gap:clamp(20px,5vw,72px);align-items:end}
+h1{font-weight:400;line-height:1;font-size:clamp(68px,12.4vw,176px);display:flex;gap:.07em;white-space:nowrap}
+h1 span:nth-child(1){font-family:F01}h1 span:nth-child(2){font-family:F06;font-weight:900}h1 span:nth-child(3){font-family:F03}h1 span:nth-child(4){font-family:F05}
+header p{max-width:24em;padding-bottom:.5em}
+main{max-width:1240px;margin:0 auto;padding:0 clamp(12px,4vw,48px);display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(26px,3vw,44px) var(--gap)}
+.w{appearance:none;border:0;background:none;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer;display:block;position:relative}
+.w .pic{display:block;position:relative;aspect-ratio:9/16;overflow:hidden;background:#222}
+.w video,.w img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.w video{opacity:0;transition:opacity .4s}.w video.on{opacity:1}
+.w .t{display:flex;align-items:baseline;justify-content:space-between;gap:.6em;padding-top:.5em;line-height:1.3}
+.w b{font-weight:400;font-size:clamp(17px,2.3vw,30px);white-space:nowrap}
+.w i{font-style:normal;color:var(--soft);font-size:clamp(12px,1.2vw,15px);white-space:nowrap}
+.w .s{display:block;color:var(--soft);font-size:clamp(12px,1.2vw,15px);line-height:1.4}
+.w:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--or);outline-offset:4px}
+#me{position:absolute;width:clamp(26px,4vw,50px);aspect-ratio:12/11;pointer-events:none;z-index:2;transition:left .5s cubic-bezier(.5,0,.3,1),top .5s cubic-bezier(.5,-.4,.3,1)}
+#me.hop svg{animation:hop .5s}
+@keyframes hop{40%{transform:translateY(-46%) scale(.94,1.08)}85%{transform:scale(1.1,.86)}}
+#me svg{display:block;width:100%;transform-origin:50% 100%}#me .e{animation:bl 4.6s infinite;transform-origin:50% 45%;transform-box:view-box}
+@keyframes bl{0%,95%,100%{transform:none}97%{transform:scaleY(.1)}}
+footer{max-width:1240px;margin:0 auto;padding:clamp(48px,8vw,110px) clamp(18px,4vw,48px) 80px;color:var(--soft)}
+a{color:inherit;text-underline-offset:4px}a:hover{color:var(--ink)}
+dialog{border:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#121110;color:#e9e4d9}
+dialog[open]{display:grid;grid-template-columns:auto minmax(0,1fr)}
+.stage{height:100dvh;aspect-ratio:9/16;background:#000}.stage video{width:100%;height:100%;display:block}
+article{padding:clamp(24px,6vh,80px) clamp(24px,5vw,88px);max-width:760px;align-self:center;overflow:auto;max-height:100dvh}
+article .no{color:#a49c8e}h2{font-weight:400;font-size:clamp(40px,6vw,92px);line-height:1.15;margin:.1em 0}
+article .style{color:var(--or)}article .story{font-size:1.15em;margin:1.2em 0 1.6em}h3{font-weight:400;color:#a49c8e;font-size:1em;margin-top:1em}
+nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:2em}nav button{font:inherit;color:inherit;background:none;border:1px solid #5b554c;padding:.45em 1.1em;cursor:pointer;min-height:44px}nav button:hover{background:#e9e4d9;color:#121110}
+@media(max-width:760px){body{font-size:16px}header{grid-template-columns:1fr;gap:18px}h1{font-size:21.5vw}main{grid-template-columns:repeat(2,1fr)}.w:first-child{grid-column:1/-1}.w:first-child .pic{aspect-ratio:4/5}.w:first-child b{font-size:30px}.w b{font-size:21px}.w i{font-size:12px}
+dialog[open]{display:block;overflow:auto}.stage{width:100%;height:auto;max-height:82dvh;aspect-ratio:9/16;margin:0 auto}.stage video{max-height:82dvh}article{max-height:none;overflow:visible;padding-bottom:60px}}
+@media(prefers-reduced-motion:reduce){#me,#me svg,#me .e{transition:none;animation:none!important}}
