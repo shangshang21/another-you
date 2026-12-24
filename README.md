@@ -8,6 +8,14 @@
 
 https://shangshang21.github.io/another-you/
 
+**不知道看哪部，就去拧旋钮**
+
+[![黑屋子里一台立着放的老电视，换一个台，整间屋子跟着变色](preview/换台.webp)](https://shangshang21.github.io/another-you/tv/)
+
+https://shangshang21.github.io/another-you/tv/
+
+拧到哪个算哪个。没在看的频道也一直在往下演，换走再换回来，它已经演到后面了。屋子和电视是离线光线追踪烘好的，再乘上片子此刻的颜色，所以片子是红的，墙就是红的。做法在 [tv](tv)。
+
 ## 速览
 
 | 宇宙 | 你是 | 画法 | 时长 | 看片 |
