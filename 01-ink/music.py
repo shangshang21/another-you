@@ -1,69 +1,127 @@
-# 《剑客》重拍版：大鼓、梆子、拨弦、箫。跟镜头一个点一个点对上；出刀以后真的没有声音
-import sys,os; H=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.join(H,'..','lib')); from snd import *
-D=52; M=Mix(D,4170); O=[0.]; _put=M.put; M.put=lambda t,*a,**k:_put(t+O[0],*a,**k); R=M.rng; T=dict(top=4,walk=6.5,foot=8.5,come=9.5,trio=12.5,face=14,pov=15.2,f1=17,f2=19,f3=21,ring=23,face2=24.5,hilt=26,cut=27.5,still=29,laundry=33.5,sit=37.5)
-LAND=[0,.5,1,1.25,1.5,1.75,1.875,2,2.125,2.25,2.25,2.375,2.5,2.5,2.625,2.625,2.75]
-x=np.arange(M.N)/SR
-def P(t,m,v=.6,d=3,b=.5,pan=0,bend=0,wet=.35): M.put(t,pluck(R,m,d,b,bend),v,pan,wet)
-def odo(t,v=.9,f=54,pan=0): M.put(t,drum(R,f,1.6,.7),v,pan,.35)
-def ko(t,v=.35,f=230,pan=0): M.put(t,drum(R,f,.16,1.2),v,pan,.2)
-def ki(t,v=.3,f=1250,pan=0): n=int(.12*SR); y=np.arange(n)/SR; M.put(t,(np.sin(2*np.pi*f*y)+.6*np.sin(2*np.pi*f*1.52*y))*np.exp(-y/.016),v,pan,.35)
-def clang(t,v=.35,pan=0): n=int(1.2*SR); y=np.arange(n)/SR; M.put(t,sum(a*np.sin(2*np.pi*f*y)*np.exp(-y/q) for f,a,q in((2310,.5,.3),(3720,.4,.24),(5480,.3,.16),(7900,.15,.1)))+bp(R.normal(0,1,n),3000,12000,1)*np.exp(-y/.012),v,pan,.5)
-def whoosh(t,v=.4,pan=0,d=.32): n=int(d*SR); y=np.linspace(0,1,n); M.put(t,bp(R.normal(0,1,n),700,6000,1)*np.exp(-((y-.55)/.2)**2),v,pan,.15)
-def splash(t,v=.3,pan=0): n=int(.45*SR); y=np.arange(n)/SR; M.put(t,bp(R.normal(0,1,n),600,6000,1)*np.exp(-y/.07)*np.clip(y/.008,0,1),v,pan,.25)
-def yo(t,m=57,d=.5,v=.2): n=int(d*SR); y=np.arange(n)/SR; f=hz(m+5*np.clip(y/d*3-1.6,0,1)); ph=np.cumsum(f)/SR; s=sum(np.sin(2*np.pi*ph*h)*np.exp(-((f[0]*h-600)/330)**2) for h in range(1,12)); M.put(t,s*np.sin(np.pi*np.clip(y/d,0,1))**.6,v,0,.8)
-# 雨
-lv=np.interp(x,[0,3.9,4.3,9.5,12.5,15.5,15.55,17.5,17.55,29,30,30.9,31.4,31.5,46.5,48.3,52],[0,0,.8,1,1,1,.45,.45,1.1,1.1,.8,.3,.0,0,0,.6,.45]); nz=R.normal(0,1,(M.N,2)); M.dry+=(bp(nz,900,9000,1)*.034+bp(nz,250,900,1)*.03)*lv[:,None]
-# 开头
-M.put(.5,drum(R,44,2.6,.3),1.,0,.8); splash(.5,.25); P(.6,38,.8,4.5,.3); P(1.0,57,.4); P(1.7,62,.5,3,.5,0,-.4); ki(3.2,.3); ki(3.6,.24); [ki(3.75+i*.06,.1+.03*i) for i in range(5)]
-# 头顶、走：脚步是节拍
-for i in range(9): odo(4+i*.5,.34,70,(-1)**i*.2); splash(4+i*.5,.13,(-1)**i*.3); (ki(4.25+i*.5,.12,1500,.4) if i%2 else None)
-for t,m,b in ((4,50,0),(4.75,57,0),(5.0,60,0),(5.5,62,-1),(6.5,57,0),(7.0,55,0),(7.25,57,0),(7.75,50,-1)): P(t,m,.5,2.6,.55,0,b)
-odo(8.92,1.2,46); splash(8.92,.7); splash(8.98,.45,.4)
-# 十七个落地：一人一鼓，越来越密
-for i,q in enumerate(LAND): t=9.5+q; odo(t,.42+.03*i,50+R.uniform(0,34),R.uniform(-.8,.8)); splash(t,.18,R.uniform(-.8,.8)); ko(t+.02,.2)
-P(9.5,38,.6); P(10.5,39,.5); [P(11.5+i*.25,m,.4,1.2,.7) for i,m in enumerate((50,51,53,56))]
-for i,t in enumerate((12.5,13,13.5)): odo(t,.95,48); clang(t+.02,.16+.05*i,(-1)**i*.5) if i!=1 else ki(t,.4,900); yo(t+.22,57+i*2,.24,.12)
-# 眼镜：全场等他。滴水，滑稽的拨弦
-for i,m in enumerate((62,61,62,57)): P(14.1+i*.25,m,.4,.5,.8)
-ki(14.9,.25,1900); O[0]=.3; n=int(.5*SR); y=np.arange(n)/SR; M.put(16.12,np.sign(np.sin(2*np.pi*np.cumsum(700+500*np.sin(np.pi*y/.5)+30*np.sin(2*np.pi*40*y))/SR))*np.sin(np.pi*y/.5)*.5,.1,.0,.1)
-[P(15.3+i*.2,m,.3,.4,.8) for i,m in enumerate((50,57,50))]
-# 打：一秒两拍，两组人砍自己人
-def groove(t0,t1,v=1.):
-    t=t0; i=0
-    while t<t1-.01:
-        (odo(t,.62*v,52) if i%4==0 else ko(t,.3*v,190+30*(i%3),(-1)**i*.4) if i%4!=3 else (ko(t,.34*v,150),ko(t+.0625,.2*v,170))); ki(t,.12*v,1300 if i%2 else 1700,.5) if i%2 else None; t+=.125; i+=1
-O[0]=0; [(odo(17.5+i*.25,.5+.1*i,56),ko(17.62+i*.25,.3,170)) for i in range(4)]; P(17.5,38,.5); P(18,41,.5)
-odo(18.6,1.1,46); clang(18.62,.3); splash(18.62,.3); P(18.7,62,.4,.6,.8,0,-2); [P(19.05+i*.09,57-i*2,.25,.3,.8) for i in range(3)]; P(19.35,69,.5,1.2,.7,0,-14); yo(19.42,62,.5,.14)   # 被撞一下，眼镜滑下来
-O[0]=4; groove(16,18.6,.95); BS=[38,38,41,38,43,41,38,36]
-for i in range(21): P(16+i*.125,BS[i//2%8]+(12 if i%4==2 else 0),.34,.6,.75,-.2)
-ME=[62,65,67,0,69,67,65,62,60,0,62,65,62,60,57,0]
-for i in range(20): m=ME[i%16]; (P(16+i*.125,m+12,.3,.8,.8,.35,-.4 if i%5==0 else 0) if m else None)
-whoosh(16.0,.45,-.5); whoosh(16.05,.45,.5); clang(16.2,.5); clang(16.7,.36,.3); splash(16.24,.3)
-O[0]=2
-for i in range(4): whoosh(19.05+i*.5,.3,(-1)**i*.6); clang(19.2+i*.5,.26,(-1)**i*.5); ko(19.3+i*.5,.3,120)
-[P(19.1+i*.17,[81,78,74][i%3],.16,.3,.9,.3) for i in range(11)]  # 小橙块推眼镜，叮叮叮
-O[0]=0; ko(23.12,.5,150,-.4); splash(23.12,.4,-.4); [P(23.1+i*.25,m,.35,.5,.8) for i,m in enumerate((50,53,50))]; M.put(23.47,drum(R,210,.3,.2),.6,.1,.3); P(23.5,74,.4,.4,.9,0,3); ko(23.6,.3,320); ko(23.78,.3,320); P(23.92,81,.3,.6,.9); clang(24.0,.12,.4); [P(24.0+i*.08,m,.4,1.,.7) for i,m in enumerate((62,66,69))]
-O[0]=2.76; odo(21.84,1.3,42); ko(21.84,.8,300); splash(21.9,.3); M.put(21.84,drum(R,150,.5,.4),.7,0,.6); whoosh(21.9,.5,-.6,.6)
-# 一圈刀围上来：绷住
-O[0]=0; [P(26.05+i*.08,m,.4,1.4,.7,.1) for i,m in enumerate((57,62,66,69,74))]; P(26.45,86,.35,2,.9); M.put(26.4,flute(R,78,.5,1,-1),.2,0,.6)   # 戴上了
-[(ki(26+q,.3,1700-90*i),P(26+q,[62,61,60,59,58,57][i],.3,.3,.8)) for i,q in enumerate((.92,1.06,1.16,1.24,1.32,1.40))]
-O[0]=6; odo(23,.9,46); P(23,38,.7); n=int(1.*SR); y=np.arange(n)/SR; M.put(23,bp(R.normal(0,1,n),3500,9000,1)*(y/1.)**2,.12,0,.5); [ki(23+(1-(1-i/14)**1.7)*.95,.08+.012*i) for i in range(14)]
-O[0]=3; P(24.6,50,.4,.6,.8); P(25.02,49,.45,.8,.8); M.put(25.05,pluck(R,44,1.2,.8,1.5),.5,0,.3)
-O[0]=4; odo(26,.5,44); odo(26.5,.35,44); P(26,38,.6,2,.3); clang(26.85,.24)
-# 一
-whoosh(27.72,1.0,-.2,.5); n=int(.6*SR); y=np.arange(n)/SR; M.put(27.8,bp(R.normal(0,1,n),300,5000,1)*np.exp(-y/.11)*(1+.5*np.sin(2*np.pi*70*y)),.75,.2,.2); clang(28.14,.13,.4)
-# 停住的雨：只有几滴
-for t,f in ((30.4,1250),(31.5,990),(32.4,1420),(33.0,1100)): k=int(.25*SR); y=np.arange(k)/SR; M.put(t,np.sin(2*np.pi*f*(y+1.6*y*y))*np.exp(-y/.035),.2,R.uniform(-.4,.4),1.4)
-P(31.0,62,.26,3,.4); P(32.2,57,.24,3,.4)
-# 擦眼镜：雨停着，只有布擦镜片的声音
-O[0]=0; [M.put(37.3+i*.24,bp(R.normal(0,1,int(.16*SR)),1800,5200,1)*np.sin(np.pi*np.linspace(0,1,int(.16*SR))),.09,(-1)**i*.2,.2) for i in range(6)]; [P(t,m,.34,2.4,.45) for t,m in ((37.2,50),(37.7,57),(38.2,62))]; [P(38.8+i*.07,m,.36,1.6,.7,.1) for i,m in enumerate((62,66,69,74))]; P(39.1,86,.25,1.6,.9)
-# 啊，衣服
-O[0]=6
-[ko(34.2+i*.03,.18,260,-.6+i*.3) for i in range(5)]; [P(34.2+i*.02,m,.4,.6,.8) for i,m in enumerate((74,78,81))]
-for i in range(21): t=34.7+i*.125; ko(t,.24,180+50*(i%3),(-1)**i*.5); (odo(t,.42,66) if i%4==0 else None); P(t,[50,62,57,62,53,65,57,65,55,67,59,67,57,69,61,69][i%16],.4,.5,.7,(-1)**i*.3); (P(t,[74,0,77,74,79,0,77,74,72,0,74,72,69,0,0,0][i%16],.34,.7,.8,.3) if [1,0,1,1,1,0,1,1,1,0,1,1,1,0,0,0][i%16] else None)
-[splash(34.75+i*.17,.1,R.uniform(-.8,.8)) for i in range(15)]
-# 坐下来
-for t,m,v in [(37.7,43,.6),(38.0,50,.4),(38.35,59,.45),(38.95,62,.45),(39.7,38,.6),(40.05,57,.42),(40.45,62,.45),(40.95,66,.42),(41.7,43,.6),(42.05,55,.4),(42.4,62,.42),(42.85,67,.45),(43.6,38,.65),(43.95,57,.4),(44.35,66,.45),(44.4,74,.4)]: P(t,m,v,3.4,.45,R.uniform(-.25,.25))
-for t,m,d,s in [(38.4,74,.95,-1),(39.4,71,.45,0),(39.85,69,1.4,0),(41.7,71,.55,-1),(42.25,74,.5,0),(42.75,76,.6,0),(43.4,74,1.8,-2)]: M.put(t,flute(R,m,d,1,s),.24,.15,.6)
-whoosh(38.5,.25,.2,.7); ko(39.6,.5,130,.35); [P(42.0+i*.1,m,.14,1.6,.8,-.4) for i,m in enumerate((86,90,93))]; ko(44.75,.6,110,.4)
-M.out(H+'/out/music.wav',room=1.7,fade=.5,comp=.3,gain=.95)
+# 《剑客》换真乐器：一支低音竖笛当箫，一张筝，大鼓、手鼓、响棒、木鱼。竹林里就这几样，每一样都等着别人先说。
+# 曲子原创。开头是羽调（D F G A C），坐下来以后同一句换成宫调（D E F# A B）——人没变，雨停了。
+# 出刀以后是真的没有声音：32.75 秒到 34.4 秒，波形就是零。
+#   全部 VCSL（Versilian Studios），CC0；筝用校过音的映射。
+import os,sys,json; H=os.path.dirname(os.path.abspath(__file__)); L=os.path.expanduser('~/.earshot/samples/'); os.environ['EARSHOT_HOME']=L
+sys.path[:0]=[os.path.join(H,'..','lib'),os.path.join(H,'..','lib')]
+import numpy as np
+from snd import bp,lp,hz
+from earshot import Band,level,ride
+from earshot.band import room,master,write,SR
+D=52; b=Band(D,2,seed=417); R=np.random.default_rng(417); VC=L+'VCSL/'; ST=VC+'Idiophones/Struck Idiophones/'
+# ── 两份小映射：大鼓只录了一个键，拉高拉低当一组鼓；筝往下移九个半音，箱子大一圈，像琴
+bd=VC+'Membranophones/Struck Membranophones/Bass Drum 1/BDrumNew_hit_v'; s='<global>\nloop_mode=one_shot\n'
+for lo,hi,v in((0,45,2),(46,80,3),(81,108,5),(109,127,7)):
+    for a in(1,2): s+=f'<region> sample={bd}{v}_rr{a}_Sum.wav lokey=36 hikey=84 pitch_keycenter=60 lovel={lo} hivel={hi} seq_length=2 seq_position={a}\n'
+open(H+'/out/drum.sfz','w').write(s)
+s=open(L+'_tuned/dan-tranh.sfz').read().replace('sample=../','sample='+L).replace('ampeg_release=0.300000','ampeg_release=0.9\ntranspose=-9'); open(H+'/out/qin.sfz','w').write(s)
+open(H+'/out/ling.sfz','w').write(f'<region> sample={ST}Finger Cymbals/Fing_Cymb.wav lokey=80 hikey=112 pitch_keycenter=103 tune=20 loop_mode=one_shot\n')   # 指镲原来是 G，调到 A
+b.add('sao','recorder-bass'); b.add('zh','dan-tranh'); b.add('zm','dan-tranh'); b.add('qin',H+'/out/qin.sfz'); b.add('drum',H+'/out/drum.sfz'); b.add('hand','frame-drum'); b.add('ki','claves'); b.add('wood','woodblock'); b.add('fc',H+'/out/ling.sfz'); b.add('cy','cymbal'); b.add('cl','crash-cymbals'); b.add('clap','hand-claps'); b.add('trem',VC+'Chordophones/Zithers/Dan Tranh - Tremolo.sfz')
+def drum(t,v,k=60): b.note('drum',t,k,.6,v,.003)
+def hand(t,v,k=61): b.note('hand',t,k,.8,v,.004)
+def ki(t,v,k=60): b.note('ki',t,k,.3,v,.002)
+def wood(t,v,k=60): b.note('wood',t,k,.3,v,.002)
+def qin(t,p,v=.5,d=3.5): b.note('qin',t,p+9,d,v,.004); b.score[-1][1]=p; b.score[-1][3]='low'
+def zh(t,p,v=.45,d=2.4): b.note('zh',t,p,d,v,.005,part='string')
+ZM=[]
+def zm(t,p,v=.55,d=1.4,press=0,after=.10,hold=.5): t+=.018; ZM.append((t,p,d,v)); b.note('zm',t,p,d,v,.004,part='melody'); press and slide('zm',t+after,press,.12,hold)
+def slide(n,t,c,up=.12,hold=.5):                                # 左手按弦：推上去，或者松下来
+    for k in range(13): b.bend(n,t+up*k/12,c*k/12)
+    b.bend(n,t+up+hold,0)
+SAO=[]
+def sao(*q): SAO.extend(q)
+# ── 0–4 一滴墨。鼓，空，箫头一句
+drum(.5,.85,50); qin(.56,38,.55,4.5)
+sao((1.30,69,.52,.52),(1.85,72,.24,.5),(2.12,74,1.15,.62)); ki(3.2,.42); ki(3.6,.34); [ki(3.78+i*.055,.16+.05*i) for i in range(4)]
+# ── 4–8.5 斗笠转，走路。脚步是拍子，手鼓只跟着重的那只脚
+for i in range(9): (hand(4+i*.5,.46 if i%4==0 else .34,61 if i%4==0 else 65) if i%2==0 else None)
+qin(4,38,.5); sao((4.52,72,.42,.52),(5.0,69,.40,.5),(5.5,67,1.05,.56))
+qin(6.5,43,.42); [zm(t,p,v,1.6,pr) for t,p,v,pr in((6.55,69,.5,0),(7.05,67,.44,0),(7.32,65,.46,0),(7.60,62,.54,0))]; zh(7.62,50,.36)
+# ── 一脚踩进水里
+drum(8.92,1.,46); hand(8.92,.8)
+# ── 十七个人，一人一鼓，越来越密
+LAND=[0,.5,1,1.25,1.5,1.75,1.875,2,2.125,2.25,2.25,2.375,2.5,2.5,2.625,2.625,2.75]; KEY=[55,58,53,60,56,62,54,59,64,52,61,57,63,55,60,53,50]
+for i,q in enumerate(LAND): drum(9.5+q,.40+.028*i,KEY[i]); (hand(9.5+q+.01,.35+.02*i,62 if i%2 else 65) if i>5 else None)
+qin(9.5,38,.5); qin(10.5,39,.46); [zh(t,p,.42+.05*i,.5) for i,(t,p) in enumerate(((11.0,50),(11.5,51),(11.75,53),(12.0,56)))]
+for i,t in enumerate((12.5,13.0,13.5)): drum(t,.92,48+2*i); b.note('cl',t+.02,61+i%2,.7,.55+.12*i,.002)       # 刀、人、手：三下
+# ── 14 全场等他。眼镜湿的
+wood(14.12,.42); wood(14.62,.36,62); zm(15.05,62,.42,.5,-150,.03)
+for t,p in((15.52,57),(16.1,56)): zh(t,p,.38,1.2)                                                                # 看不清：两个音贴得很近
+[zm(16.47+i*.055,p,.36+.03*i,.9) for i,p in enumerate((62,65,67,69,74))]                                          # 擦开了
+# ── 17.5 围上来，撞一下，眼镜往下滑
+for i in range(4): drum(17.5+i*.25,.42+.1*i,58)
+qin(17.5,38,.48); qin(18.0,41,.48)
+drum(18.6,1.,48); hand(18.62,.8); b.note('cl',18.62,61,.6,.7)
+zm(19.02,69,.46,.32,-200,.04,.12); b.bend('zm',19.33,0); [zm(19.36+i*.075,p,.5-.03*i,.35) for i,p in enumerate((74,72,69,67,65,62))]; wood(19.86,.5,61)
+# ── 20 上面打成一片，底下一个人在摸眼镜。上面：鼓和刀；底下：筝踮着脚
+for t in(20.0,21.0,22.0): drum(t,.72,54)
+for t in(20.5,20.75,21.5,21.75,22.5): drum(t,.42,63)
+for t in(20.38,20.88,21.38,21.88,22.38,22.75,22.88): hand(t,.42,65)
+for t,v,k in((20.2,.6,61),(20.7,.5,62),(21.2,.45,61),(22.2,.42,62)): b.note('cl',t,k,.5,v)
+for t,p,v in((21.0,62,.5),(21.25,65,.46),(21.5,67,.5),(22.0,69,.52),(22.25,67,.46),(22.5,65,.46),(22.75,62,.5)): zm(t,p,v,.45)
+for t,p in((20.0,38),(20.5,38),(21.0,38),(22.0,43),(22.5,41)): qin(t,p,.46,.7)
+# ── 23 手伸过来。打架的声音退到外面去，只剩小动静
+hand(23.12,.6,62); zm(23.5,74,.42,.5,180,.05); hand(23.6,.40,65); hand(23.78,.40,65); [zh(23.93+i*.06,p,.42,1.6) for i,p in enumerate((69,74,81))]
+drum(24.6,1.,45); wood(24.6,.9); wood(24.63,.6,62)                                                               # 一抬头，磕上了
+# ── 26 戴上了，看清了。然后雨点一颗一颗又来
+[zh(26.05+i*.075,p,.42+.03*i,2.) for i,p in enumerate((57,62,66,69,74))]; b.note('fc',26.45,105,1.2,.5); sao((26.45,78,.42,.46))
+for i,q in enumerate((.92,1.06,1.16,1.24,1.32,1.40)): wood(26+q,.34+.05*i,60)
+zm(27.62,62,.46,.8,-130,.06); qin(28.05,37,.55,1.2); drum(28.06,.5,50)
+# ── 29 一圈刀。弦抖着，板子越敲越急，忽然没了
+drum(29.0,.8,46); b.note('trem',29.02,50,.95,.6); [ki(29+(1-(1-i/14)**1.7)*.95,.22+.03*i,60) for i in range(14)]
+drum(30.0,.46,46); drum(30.5,.36,46); ki(30.85,.62,61)                                                           # 心跳两下，刀出鞘一寸
+# ── 31.5 一
+drum(31.80,.9,41); b.note('cy',31.78,72,.5,.8,.0)
+# 33–37 他砍的是雨。什么都没有。
+# ── 37 擦眼镜。换成大调的头三个音
+for t,p,v in((37.55,50,.36),(38.05,57,.36)): zh(t,p,v,2.6)
+[zm(38.80+i*.07,p,.40+.03*i,1.8) for i,p in enumerate((62,66,69,74))]; b.note('fc',39.12,105,1.5,.45)
+# ── 39.5 啊，衣服。十七个人一起拍脑门，然后跑
+for i in range(5): b.note('clap',40.2+i*.028,61,.2,.75-.06*i,.003); 
+wood(40.2,.7); [zh(40.2+i*.015,p,.5,.5) for i,p in enumerate((69,74,78))]
+RUN=[74,0,76,78,81,0,78,76, 74,71,74,76,74,71,69,0, 74,0,76,78,81]                                                # 同一句，跑起来的样子
+for i in range(21):
+    t=40.7+i*.125; f=np.interp(i,[0,2,14,20],[.85,1,.95,.62])
+    if i%4==0: drum(t,.62*f,60)
+    if i%4 in(2,3): hand(t,.52*f,65 if i%4==3 else 64)
+    if RUN[i]: zm(t,RUN[i],.60*f+.06*(i%4==0),.5)
+    if i%4==0: zh(t,[50,57,55,57,50,57][i//4],.44*f,.6)
+# ── 43.5 坐下来
+for t,p,v in((43.6,38,.46),(45.75,43,.42),(47.7,45,.42),(49.55,38,.46)): qin(t,p,v,4)
+for t,p,v in((44.05,57,.34),(44.45,62,.32),(46.2,59,.32),(46.6,62,.32),(48.3,57,.28),(50.0,57,.32),(50.35,62,.30),(50.72,66,.32)): zh(t,p,v,3)
+sao((44.30,69,.52,.54),(44.85,71,.25,.52),(45.12,74,1.10,.62),(46.52,71,.42,.56),(46.98,69,.34,.52),(47.36,66,.95,.56),(48.62,69,.40,.52),(49.06,66,.28,.5),(49.38,64,.30,.5),(49.72,62,1.55,.56))
+b.note('fc',48.05,105,2,.42); hand(45.58,.40,63); wood(50.75,.5,62)
+# ── 渲染。箫：起音从下面顶上来，长音稳一会儿再晃，越晃越开；气息自己推
+b.sing('sao',SAO,scoop=130,vibrato=34,lag=.02); n=int(b.dur*SR)//64*64; x=np.arange(n)/SR; I=lambda *p:np.interp(x,*np.array(p,float).reshape(-1,2).T)[:,None]
+S=ride(b.render('sao'),SAO,12); g=np.zeros(n)
+for t,p,d,v in SAO: t+=.02; g=np.maximum(g,np.interp(x,[t-.02,t+.07,t+d*.5,t+d,t+d+.2],[0,.8,1,.6,0]))
+S*=g[:,None]; S+=bp(R.normal(0,1,(n,2)),1100,3600,1)*np.sqrt(sum(np.interp(x,[t,t+.05,t+.16,t+d,t+d+.1],[0,1,.35,.2,0]) for t,p,d,v in SAO))[:,None]*.0035*np.abs(S).max()/.1   # 气声，紧挨着箫
+dry=np.zeros((n,2)); wet=np.zeros((n,2))
+def put(y,w,pan=0): y=y*np.array([1-max(0,pan),1+min(0,pan)]); dry[:]+=y; wet[:]+=y*w
+put(level(S,1.5),.50,.06); zq=ride(b.render('zm'),ZM,14); zq+=.7*bp(zq,260,1000,1); put(level(zq,.8),.26,-.06); put(level(b.render('zh'),-5),.28,-.14); q=b.render('qin'); q+=1.6*bp(q,60,260,1); put(level(q,-6),.26,-.1)
+put(level(b.render('drum'),-6.),.30); put(level(b.render('hand'),-9),.24,.1); put(level(b.render('ki'),-8),.45,.2); put(level(b.render('wood'),-7),.32,.05)
+put(level(b.render('fc'),-9),.6,.12); put(level(b.render('cl'),-9),.34); put(level(b.render('cy'),-7),.4); put(level(b.render('clap'),-7),.2); put(level(b.render('trem'),-8),.3,-.1)
+# ── 雨、水、风、布：用噪声算的，压在下面
+Z=.11
+def fx(t,y,v,pan=0,w=.2): i=int(t*SR); y=(y if y.ndim==2 else y[:,None])*np.array([1-max(0,pan),1+min(0,pan)])*v*Z; k=min(len(y),n-i); dry[i:i+k]+=y[:k]; wet[i:i+k]+=y[:k]*w
+def T(d): k=int(d*SR); return k,np.arange(k)/SR
+def splash(t,v,pan=0): k,y=T(.4); fx(t,bp(R.normal(0,1,k),500,5000,1)*np.exp(-y/.06)*np.clip(y/.006,0,1),v,pan,.25)
+def whoosh(t,v,pan=0,d=.32): k=int(d*SR); y=np.linspace(0,1,k); fx(t,bp(R.normal(0,1,k),600,5000,1)*np.exp(-((y-.55)/.2)**2),v,pan,.15)
+def drip(t,f,v,pan=0,w=1.5): k,y=T(.22); fx(t,np.sin(2*np.pi*f*(y+1.5*y*y))*np.exp(-y/.032)*np.clip(y/.0015,0,1),v,pan,w)
+z=R.normal(0,1,(n,2)); rain=(bp(z,900,7500,1)+.8*bp(z,250,900,1))*I(0,0,3.9,0,4.3,.7,9.5,.85,12.4,.95,15.48,.95,15.53,.35,16.45,.35,16.6,.55,17.48,.55,17.53,.9,22.95,.9,23.05,.6,24.45,.6,24.55,.9,26.4,.55,27,.8,29,.95,30,.75,30.9,.35,31.4,0,46.6,0,48.4,.42,52,.34); dry+=rain*Z*.24
+splash(.5,.7)
+for i in range(9): splash(4+i*.5,.22+.10*(i%2==0),(-1)**i*.3)
+splash(8.92,1.6); splash(8.99,.9,.4); [splash(9.5+q,.42,R.uniform(-.8,.8)) for q in LAND]
+k,y=T(.42); fx(16.40,bp(R.normal(0,1,k),900,3200,1)*np.sin(np.pi*y/.42)**1.5*(1+.5*np.sin(2*np.pi*38*y)),.55,0,.1)                 # 抹一把镜片
+for t,p in((20.1,-.5),(20.6,.5),(21.1,-.6),(22.1,.6)): whoosh(t,.7,p)
+splash(18.62,.7); splash(19.88,.5); splash(23.12,.8,-.3); splash(24.66,.6)
+[drip(26+q,1500-90*i,.45,R.uniform(-.4,.4),.3) for i,q in enumerate((.92,1.06,1.16,1.24,1.32,1.40))]; drip(14.36,1250,.5,-.2,.5); drip(14.88,1020,.5,.2,.5)
+whoosh(31.60,2.2,-.2,.42); k,y=T(.6); fx(31.80,bp(R.normal(0,1,k),300,4500,1)*np.exp(-y/.10),1.9,.2,.2)                               # 一刀
+for t,f,v,p in((34.42,1250,.9,-.3),(35.5,990,.75,.3),(36.4,1420,.6,-.1)): drip(t,f,v,p)
+for i in range(6): k,y=T(.17); fx(37.3+i*.24,bp(R.normal(0,1,k),1500,4600,1)*np.sin(np.pi*y/.17),.42,(-1)**i*.2,.15)                    # 布擦镜片
+for i in range(17): splash(40.72+i*.155,.30*np.interp(i,[0,12,16],[1,.8,.35]),R.uniform(-.8,.8))
+whoosh(45.2,.5,.2,.5)
+# ── 房间；出刀后一切断掉，连回声也断
+gate=I(0,1,32.35,1,32.75,0,34.38,0,34.40,1,51.3,1,51.98,0,60,0); m=(dry+room(wet*I(0,1,32.1,1,32.4,0,34.38,0,34.4,1,60,1),2.0,4600))*gate
+m=master(m[:D*SR],-17.); m[int(32.75*SR):int(34.38*SR)]=0; os.makedirs(H+'/out',exist_ok=True); write(H+'/out/music.wav',m); json.dump(sorted([s for s in b.score if s[3] in('melody','low','string')]),open(H+'/out/score.json','w'))
+print('每半秒',[round(float(20*np.log10(np.sqrt((m[i*SR//2:(i+1)*SR//2]**2).mean())+1e-6))) for i in range(D*2)])

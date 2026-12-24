@@ -1,134 +1,161 @@
-# 《一根头发》：D 大调圆舞曲，一拍 0.4 秒。春＝八音盒，夏＝单簧管，秋＝竖琴往下掉，冬＝大提琴长音；打卡钟当节拍。旋律原创
-import sys,os; H=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.join(H,'..','lib')); from snd import *
-B=.4; D=48; M=Mix(D,1896); R=M.rng
+# 《一根头发》配乐：D 大调圆舞曲，一拍 0.4 秒，旋律用原来那条（原创）。四季是四个人，就请四个人来坐：
+#   春＝长笛，跑着来，总晚一步；夏＝大管，胖，话多，一句接一句；秋＝竖琴，一路往下掉；冬＝大提琴，两个长音，不解释。
+#   他自己顶班的时候：全是拨弦，再加一支吹不准的竖笛学春天。头发松开那一下，四个人才头一回一起响，小提琴群把旋律接过去。
+#   竖琴、钟琴、竖笛、木鱼、响棒、箱鼓、三角铁等 VCSL，CC0；长笛、大管、弦乐、拨弦 VSCO 2 CE，CC0（都是 Versilian Studios）；大提琴独奏 bigcat cello / Karoryfer，CC0
+# 用 ~/work/ears/v/bin/python 跑。
+import sys,os,json; H=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.join(H,'..','lib')); os.environ['EARSHOT_HOME']=os.path.expanduser('~/.earshot/samples'); sys.path.insert(0,os.path.join(H,'..','lib'))
+from snd import *; from earshot import Band,level,ride; from earshot.band import aweight,room,master,write,lufs
+B=.4; D=48; M=Mix(D,1896); R=M.rng; SC=[]; V=os.environ['EARSHOT_HOME']+'/VSCO-2-CE/'; os.makedirs(H+'/out',exist_ok=True)
+bar=lambda n:n*3*B
 def x_(d): n=int(d*SR); return n,np.arange(n)/SR
-# 大提琴的真采样（本机已有的）
-A=os.path.join(H,'..','samples','cello'); NM={'C':0,'D':2,'E':4,'Fs':6,'G':7,'A':9,'B':11}; CL={}
-for f in os.listdir(A):
-    if f.endswith('.mp3') and os.path.getsize(A+'/'+f)>2000:
-        a=np.frombuffer(subprocess.run([FF,'-v','error','-i',A+'/'+f,'-f','f32le','-ac','2','-ar',str(SR),'-'],stdout=subprocess.PIPE,check=True).stdout,np.float32).reshape(-1,2).astype(float); e=np.abs(a).max(1); a=a[max(0,np.argmax(e>e.max()*.05)-60):]; CL[12*(int(f[-5])+1)+NM[f[:-5]]]=a/np.abs(a).max()
-def cello(t,m,d,v=.4,pan=-.2,at=.05):
-    k=min(CL,key=lambda q:abs(q-m)); s=CL[k]; r=2**((m-k)/12); L=min(int((d+.25)*SR),int(len(s)/r)-2); q=np.arange(L)*r; s=np.stack([np.interp(q,np.arange(len(s)),s[:,c]) for c in(0,1)],1); y=np.arange(L)/SR
-    M.put(t,s*(np.clip(y/at,0,1)*np.where(y>d,np.exp(-(y-d)/.09),1))[:,None],v,pan,.4)
-def box(t,m,v=.3,pan=.2,d=1.6):                    # 八音盒
-    n,x=x_(d); f=hz(m); M.put(t+R.normal(0,.003),(np.sin(2*np.pi*f*x)*np.exp(-x/.5)+.42*np.sin(2*np.pi*f*3.01*x)*np.exp(-x/.16)+.2*np.sin(2*np.pi*f*5.8*x)*np.exp(-x/.05))*np.clip(x/.0015,0,1)+bp(R.normal(0,1,n),3000,9000,1)*np.exp(-x/.004)*.3,v,pan,.45)
-def harp(t,m,v=.35,pan=-.1,d=1.8,bend=0,br=.42): M.put(t+R.normal(0,.003),pluck(R,m,d,br,bend),v,pan,.4)
-def cla(t,m,d,v=.22,gl=0,pan=.15,vib=1):           # 单簧管：奇次谐波，气声
-    n,x=x_(d+.08); f=hz(m+gl*np.exp(-x/.05)+.14*vib*np.sin(2*np.pi*5.2*x)*np.clip((x-.18)/.2,0,1)); ph=2*np.pi*np.cumsum(f)/SR; s=np.sin(ph)+.55*np.sin(3*ph)*.8+.3*np.sin(5*ph)+.12*np.sin(7*ph)+.1*np.sin(2*ph)+.05*np.sin(4*ph); s=lp(s,2600)+bp(R.normal(0,1,n),900,3500,1)*.03
-    M.put(t,s*np.clip(x/.02,0,1)*np.where(x>d,np.exp(-(x-d)/.02),1),v*.55,pan,.35)
-def tick(t,v=.14,hi=1): n,x=x_(.07); f=2300 if hi else 1650; M.put(t,(np.sin(2*np.pi*f*x)+.6*np.sin(2*np.pi*f*1.71*x))*np.exp(-x/.009)+R.normal(0,.5,n)*np.exp(-x/.0025),v,.3,.25)
-def thud(t,v=.6,f=70,d=.5): M.put(t,drum(R,f,d,.8),v,0,.2)
-def wood(t,f=620,v=.3,pan=0): n,x=x_(.13); M.put(t,(np.sin(2*np.pi*f*x)+.45*np.sin(2*np.pi*f*2.6*x))*np.exp(-x/.024)+R.normal(0,.3,n)*np.exp(-x/.003),v,pan,.22)
-def bell(t,f=1960,v=.25,d=1.4,pan=.2): n,x=x_(d); M.put(t,(np.sin(2*np.pi*f*x)+.5*np.sin(2*np.pi*f*2.76*x)*np.exp(-x/.2)+.3*np.sin(2*np.pi*f*5.4*x)*np.exp(-x/.07))*np.exp(-x/(d*.3)),v,pan,.5)
-def punch(t,v=.6,ding=1): wood(t-.05,900,.25); thud(t,v,120,.3); wood(t,300,v*.9); n,x=x_(.12); M.put(t,bp(R.normal(0,1,n),1800,8000,1)*np.exp(-x/.018),v*.8,.1,.2); (bell(t+.07,2093,.3) if ding else None)
-def sw(t,d=.3,v=.2,a=600,b=5000,pan=0,up=0): n,x=x_(d); u=x/d; M.put(t,bp(R.normal(0,1,n),a,b,1)*(np.sin(np.pi*u)**1.5 if not up else u**2.2*np.clip((1-u)*12,0,1)),v,pan,.25)
-def gl(t,d,a,c,v=.15,pan=0): n,x=x_(d); u=x/d; M.put(t,np.sin(2*np.pi*np.cumsum(a*(c/a)**(u**1.2))/SR)*np.sin(np.pi*u)**.6,v,pan,.3)
-def pop(t,v=.35,f=420): n,x=x_(.12); M.put(t,np.sin(2*np.pi*np.cumsum(f*(1+2.2*np.clip(x/.05,0,1)))/SR)*np.exp(-x/.03),v,R.uniform(-.4,.4),.35)
-def drip(t,f=900,v=.3): n,x=x_(.2); M.put(t,np.sin(2*np.pi*np.cumsum(f*(1+1.1*np.clip(x/.06,0,1)))/SR)*np.exp(-x/.04)*np.clip(x/.002,0,1),v,.35,.6)
-def squeak(t,d,a,c,v=.12,pan=0): n,x=x_(d); u=x/d; f=a*(c/a)**np.sin(np.pi*u); s=np.sin(2*np.pi*np.cumsum(f*(1+.02*np.sign(np.sin(2*np.pi*61*x))))/SR); M.put(t,(s+.4*np.sin(2*np.pi*np.cumsum(f*2.02)/SR))*np.sin(np.pi*u)**.5*(.6+.4*np.sin(2*np.pi*37*x)),v,pan,.25)
-def slam(t,v=1.): thud(t,v,46,1.6); thud(t+.01,v*.8,88,.6); n,x=x_(.9); M.put(t,sum(np.sin(2*np.pi*f*x)*np.exp(-x/q) for f,q in((187,.35),(311,.28),(523,.2),(866,.12),(1370,.08)))*.4+bp(R.normal(0,1,n),200,6000,1)*np.exp(-x/.04)*1.2,v*.7,-.2,.6)
-def cym(t,v=.25,d=2.5,up=0): n,x=x_(d); e=np.exp(-x/(d*.28)) if not up else (x/d)**2.5; M.put(t,bp(R.normal(0,1,n),4500,14000,1)*e,v,0,.35)
-CH={'D':(38,[62,66,69]),'A':(37,[61,64,69]),'Bm':(35,[62,66,71]),'Fs':(42,[61,66,69]),'G':(43,[62,67,71]),'Df':(42,[62,66,69]),'Em':(40,[59,64,67]),'A7':(45,[61,64,67])}
+# ── 敲的、点的：单个音量好响度再放
+_c={}
+def one(inst,p,vel,d=1.2,ref=.027,bend=0):
+    if (inst,p,vel,d) not in _c:
+        q=Band(d,1.8); q.add('x',inst); q.bend('x',0,-13 if inst=='glockenspiel' else bend); q.note('x',.03,p,d,vel,0); y=next(y for y in(q.render('x') for _ in range(9)) if np.abs(y).max()>1e-4); w=aweight(y.mean(1)); i=int(.02*SR); y=y*ref/np.sqrt((w[i:i+int(.22*SR)]**2).mean()); y[-3000:]*=np.linspace(1,0,3000)[:,None]; _c[inst,p,vel,d]=y
+    return _c[inst,p,vel,d]
+def hit(inst,t,p,v,db=0,pan=0,wet=.3,part=None,d=1.2):
+    M.put(t-.03,one(inst,p,round(float(np.clip(.35+.6*v,.3,.95)),1),d),10**((db+20*np.log10(max(v,.02)/.5))/20),pan,wet)
+    if part: SC.append([round(t,3),p,.3,part])
+def gk(t,p,v=.3,pan=.3): hit('glockenspiel',t,p,v,-7,pan,.7,'glock')      # 钟琴尖，放远，只点几下
+def tick(t,v=.3,hi=1): hit('woodblock',t,62 if hi else 60,v,-6,.3,.25)
+def wood(t,v=.4,k=60,pan=0): hit('claves',t,k,v,-5,pan,.25)
+def knock(t,v=.5,k=60,pan=0): hit('cajon',t,k,v,-3,pan,.2)
+def boom(t,v=.5,db=-5): hit('bass-drum',t,60,v,db,0,.3)
+def tri(t,v=.3,pan=.2,d=1.6): hit('triangle',t,60,v,-6,pan,.5,None,d)
+# ── 会唱的：先记谱，最后一起弹
+L={}
+OS_={}
+def onset(inst,p):
+    if (inst,p) not in OS_: y=np.abs(one(inst,p,.6,.8).mean(1)); e=np.sqrt(np.convolve(y*y,np.ones(441)/441,'same')); OS_[inst,p]=float(np.clip(np.argmax(e>.4*np.median(e[int(.4*SR):int(.75*SR)]))/SR-.03,0,.20))
+    return OS_[inst,p]
+INST=dict(flute='flute',flst=V+'FluteStac.sfz',bsn='bassoon',bsst=V+'BassoonStac.sfz',cello='cello',cello2='cello',vn='violins',va='violas',vc='cellos',cb='contrabass',rec='recorder-soprano')
+def ln(name,t,p,d,v=.6,gl=0,part=None): L.setdefault(name,[]).append((t,p,d,v,gl)); SC.append([round(t,3),p,round(d,3),part or name])
+bd=Band(D,2,seed=96); PZ={}
+for k,f in(('harp','concert-harp'),('pcb',V+'ContrabassPizz.sfz'),('pvc',V+'CelloEnsPizz.sfz'),('pva',V+'ViolaEnsPizz.sfz'),('pvn','violin-pizz')): bd.add(k,f)
+def pk(k,t,p,v=.5,d=.5,part=None): bd.note(k,t,p,d,v,.005); SC.append([round(t,3),p,round(d,3),part or k])
+harp=lambda t,p,v=.4,d=1.6,part=None:pk('harp',t,p,v,d,part)
+CH={'D':(38,[62,66,69]),'A':(45,[61,64,69]),'Bm':(47,[62,66,71]),'Fs':(42,[61,66,69]),'G':(43,[62,67,71]),'Df':(42,[62,66,69]),'Em':(40,[59,64,67]),'A7':(45,[61,64,67])}
 PR=['D','A','Bm','Fs','G','Df','Em','A7']
 TH=[[(78,2),(81,1)],[(76,2),(73,1)],[(74,1),(76,1),(78,1)],[(73,2),(69,1)],[(71,1),(74,1),(79,1)],[(78,2),(74,1)],[(76,1),(78,1),(79,1)],[(76,2),(73,1)]]
-def theme(t0,i,f,oct=0,**k):
+def theme(t0,i,f,oct=0):
     t=t0
-    for m,l in TH[i]: f(t,m+oct,l,**k); t+=l*B
-bx=lambda t,m,l,v=.3,pan=.2: box(t,m,v,pan)
-cb=lambda t,m,l,v=.22,pan=.1: cla(t,m,l*B*.93,v,-.6 if l>1 else 0,pan)
-ce=lambda t,m,l,v=.4,pan=-.25: cello(t,m,l*B*.98,v,pan)
-def oom(t0,c,v=.3,low=1):                          # 圆舞曲的蹦嚓嚓：竖琴低音、两下和弦
-    b,h=CH[c]; harp(t0,b,v*1.25,-.3,1.6,br=.3); (harp(t0,b+12,v*.5,-.3) if low else None)
-    for k in(1,2): [harp(t0+k*B+.008*j,m,v*.5,-.05+.1*j,.7) for j,m in enumerate(h)]
-def tone(c): return CH[c][1]
-# 四季的动机，随和弦走
-def spring(t0,c,v=.24): h=tone(c); [box(t0+i*B/2,m,v,.35) for i,m in enumerate([h[0]+12,h[1]+12,h[2]+12,h[0]+24,h[2]+12,h[1]+24])]
-def summer(t0,c,v=.14): h=tone(c); p=[h[2],h[2]+(1 if c not in('G','Em') else 2),h[2],h[1]]*3; [cla(t0+i*B/4,m,B/4*.72,v*(1.15 if i%4==0 else .85),0,.3,0) for i,m in enumerate(p)]
-def autumn(t0,c,v=.26): h=tone(c); p=[h[2]+12,h[1]+12,h[0]+12,h[2],h[1],h[0],h[2]-12,h[1]-12,h[0]-12]; [harp(t0+i*B/3,m,v,-.35+.05*i,1.4,br=.55) for i,m in enumerate(p)]
-def winter(t0,c,v=.42): b=CH[c][0]; cello(t0,b+12 if b<40 else b,B*2.95,v,-.3,.09); cello(t0,b+(24 if b<40 else 12)-5 if 0 else tone(c)[0]-12,B*2.95,v*.6,-.1,.09)
-def bar(n): return n*3*B
-# ---- 片头：线跑过去，字，抹布
-for i in range(4): theme(bar(i),i,bx,v=.32); b,h=CH[PR[i]]; harp(bar(i),b+12,.25,-.3); [harp(bar(i)+(k+1)*B,h[k+1-(k>0)],.15,-.1) for k in(0,1)]
-for i in range(18): t=.04+i*.1; harp(t,[62,64,66,69,71,74,76,78,81][i//2]+(0 if i%2 else 12),.07,.4-.045*i,.5,br=.8)
-for t0,a,d in ((3.0,900,.32),(3.36,1050,.32),(3.72,860,.3),(4.02,980,.2),(4.2,1120,.28)): squeak(t0,d,a,a*1.6,.1); sw(t0,d,.1,500,3000)
-[pop(.9+i*.2,.06,500+40*i) for i in range(3)]
-# ---- 大厅：四扇窗按拍亮
-for i in(4,5): oom(bar(i),PR[i],.3)
-theme(bar(4),4,cb,v=.2); theme(bar(5),5,cb,v=.2)
-for i in range(6): tick(4.8+i*B,.17,i%3==0)
-box(5.2,86,.3); cla(5.6,78,.14,.26,0,.2); harp(6.0,74,.4); cello(6.4,50,.36,.4); box(6.8,86,.3); sw(6.55,.62,.22,300,6000,0,1)
-# ---- 春：钟催，她滑进来，咔，头发过一会儿才到
-for i in range(6): tick(7.2+i*.2,.12+.03*i,i%2==0); 
-[wood(7.2+i*.4,210,.12,-.4) for i in range(2)]; gl(8.0,.38,1500,420,.12,-.3); sw(8.0,.42,.3,600,6000,-.2); squeak(8.2,.2,1500,900,.1)
-punch(8.4,.7); cym(8.42,.05,1); [box(8.45+i*.06,[74,78,81,86,90,93][i],.2,.3) for i in range(6)]; spring(8.8,'A',.3); harp(8.4,38,.35); harp(8.4,50,.25); harp(9.2,57,.2)
-sw(8.66,.5,.42,250,3500,-.6); [harp(8.75+i*.045,57+[0,2,4,7,9,12,14,16,19][i%9],.16,-.5+.05*i,.6) for i in range(9)]; [pop(8.98+i*.07,.1,500+90*i) for i in range(5)]
-# ---- 夏：话痨
-oom(9.6,'Bm',.24); oom(10.8,'Fs',.24); lick=[71,74,73,71,78,76,74,73,74,71,69,71,74,78,80,78,76,74,73,74,71]
-for i,m in enumerate(lick): cla(9.8+i*.1,m,.075,.3+.05*(i%4==0),-.4 if i%5==0 else 0,.1+.02*i,0)
-for i in range(6): drip(9.66+i*B,760+70*i,.26); tick(9.6+i*B,.06)
-gl(11.42,.16,400,1100,.12); wood(11.56,980,.3); bell(11.58,2637,.12,.7); cla(11.6,83,.3,.2,-3)
-# ---- 秋：一拍掉一样
-oom(12.0,'G',.24); oom(13.2,'Df',.24); autumn(12.0,'G',.34); autumn(13.2,'Df',.34); theme(12.0,4,ce,oct=-12,v=.3); theme(13.2,5,ce,oct=-12,v=.3)
-for i in range(6): tick(12+i*B,.08)
-for i,(f,v) in enumerate(((1400,.1),(300,.2),(1150,.3),(480,.25),(850,.32))): t=12.36+i*B; wood(t,f,v,-.2); gl(t-.3,.28,900-90*i,380-30*i,.045,-.1)
-bell(13.17,1568,.12,.6); gl(13.72,.28,1200,300,.08); thud(14.0,.35,110,.25); wood(14.0,240,.3)
-# ---- 冬：两个长音，咣
-cello(14.4,40,1.1,.6,-.2,.06); cello(14.4,52,1.1,.35,0,.06); [thud(14.45+i*.3,.4,60,.4) for i in range(2)]; [tick(14.4+i*B,.1) for i in range(3)]; sw(15.0,.55,.12,200,1500,-.4,1); squeak(15.05,.42,210,330,.05,-.4)
-slam(15.6,.95); sw(15.7,.26,.2,800,6000,.2); thud(15.96,.55,72,.5); sw(15.94,.3,.35,400,3000,.4); cello(16.2,45,.55,.45,-.2,.08); cello(16.2,57,.55,.25,0,.08); drip(16.42,1500,.06)
-# ---- 下班，门，夹住
-cello(16.8,45,.55,.42); cello(17.35,43,.5,.4); harp(16.8,57,.2); harp(17.2,64,.2); harp(17.6,61,.2); [thud(16.9+i*.3,.3,60,.35) for i in range(3)]; sw(16.85,.3,.14,1500,7000); [tick(16.8+i*B,.1) for i in range(3)]
-sw(18.24,.22,.3,300,3000,0,1); slam(18.46,1.15); harp(18.62,81,.6,.2,1.2,2.5,.9); harp(18.625,69,.35,.2,1.2,1.5,.9); n,x=x_(.6); M.put(18.64,np.sin(2*np.pi*(660+30*np.sin(2*np.pi*22*x))*x)*np.exp(-x/.13),.09,.3,.4); [wood(18.72+i*.2,1300,.07*.7**i,.5) for i in range(3)]
-# ---- 只剩钟；颜色一格一格掉
-[tick(19.2+i*B,.24,i%2==0) for i in range(6)]; box(19.6,78,.12); cla(19.75,69,.32,.12,.8)
-for i in range(16): t=20.25+i*.068; box(t,[93,90,88,86,85,81,78,76,74,73,69,66,64,62,61,57][i],.17,R.uniform(-.6,.6),.7)
-[wood(20.24+i*.13,420,.08,R.uniform(-.4,.4)) for i in range(10)]
-# ---- 顶班：一拍一贴
-def slp(t,v=.5): sw(t-.13,.13,.16,600,4000,0,1); thud(t,v,130,.22); n,x=x_(.09); M.put(t,bp(R.normal(0,1,n),900,5000,1)*np.exp(-x/.012),v*1.1,0,.2)
-def pz(t,m,v=.4): harp(t,m,v,-.2,.5,br=.25)
-for t,m in ((21.6,38),(22.0,50),(22.4,45),(24.0,43),(24.4,50),(24.8,47),(25.2,45),(25.6,52),(26.0,49)): pz(t,m,.5); pz(t+.2,m+12,.25)
-for t in(21.6,22.0,22.4,24.0,24.4): slp(t)
-for t,m in ((21.6,74),(21.8,76),(22.0,78),(22.4,76),(22.6,73),(24.0,79),(24.2,78),(24.4,74),(25.2,76),(25.4,78),(25.6,79),(26.0,73),(26.2,76)): cla(t,m,.13,.2,0,.2,0)
-bell(22.0,1800,.12,.5); drip(22.4,1400,.1); cla(22.8,74,.12,.14); gl(22.95,.47,260,900,.16); squeak(22.95,.47,300,520,.05); pop(23.42,.6,300); gl(23.45,.35,700,1700,.07,.4); [wood(23.56+i*.12,1500+200*(i%2),.12) for i in range(5)]
-sw(24.0,.2,.25,200,1500); [sw(24.42+i*.05,.06,.12,2500,8000) for i in range(3)]; slp(24.8,.65); pop(24.82,.3,600); squeak(25.0,.17,1300,700,.14)
-for i,t in enumerate((25.2,25.6,26.0)): slp(t,.35); sw(t+.1,.14,.3,300 if i<1 else 1500,7000,0,1); pop(t+.14,.5,[180,320,520][i]); (bell(t+.15,2400,.14,.4) if i==2 else thud(t+.14,.3,150,.15))
-# ---- 摆姿势（走调），不算
-for t,m,l in ((26.4,74,.18),(26.6,79,.18),(26.8,82,.34),(27.2,80,.16),(27.37,85,.2)): cla(t,m,l,.26,-1.2,.1,2)
-oom(26.4,'D',.2); [bell(26.4+i*.4,2900+300*i,.05,.4) for i in range(3)]
-[tick(27.6+i*.2,.12) for i in range(1)]; punch(27.82,.6,0); [wood(27.86+i*.034,500+30*(i%3),.13) for i in range(11)]; pop(28.26,.25,300)
-for t in(28.3,28.5): n,x=x_(.17); M.put(t,bp(np.sign(np.sin(2*np.pi*116*x))+np.sign(np.sin(2*np.pi*123*x)),100,1500,1)*np.interp(x,[0,.01,.15,.17],[0,1,1,0]),.24,0,.12)
-# ---- 掉光
+    for m,l in TH[i]: f(t,m+oct,l*B); t+=l*B
+def oom(t0,c,v=1.):                                              # 蹦嚓嚓：低音提琴拨一下，中提琴拨两下，第二下比第三下早一点点，维也纳人的毛病
+    b,h=CH[c]; pk('pcb',t0,b,.62*v,.5)
+    for k,e in((1,-.022),(2,0)): [pk('pva',t0+k*B+e,m,(.42 if k==1 else .36)*v,.25) for m in h[:2]]
+# ── 算出来的小动静，都压得很低
+F=.055
+def sw(t,d=.3,v=.2,a=600,b=5000,pan=0,up=0): n,x=x_(d); u=x/d; M.put(t,bp(R.normal(0,1,n),a,b,1)*(np.sin(np.pi*u)**1.5 if not up else u**2.2*np.clip((1-u)*12,0,1)),v*F*1.6,pan,.25)
+def pop(t,v=.35,f=420): n,x=x_(.12); M.put(t,np.sin(2*np.pi*np.cumsum(f*(1+2.2*np.clip(x/.05,0,1)))/SR)*np.exp(-x/.03),v*F*2,R.uniform(-.4,.4),.35)
+def drip(t,f=900,v=.3): n,x=x_(.2); M.put(t,np.sin(2*np.pi*np.cumsum(f*(1+1.1*np.clip(x/.06,0,1)))/SR)*np.exp(-x/.04)*np.clip(x/.002,0,1),v*F*1.6,.35,.6)
+def squeak(t,d,a,c,v=.12,pan=0): n,x=x_(d); u=x/d; f=a*(c/a)**np.sin(np.pi*u); s=np.sin(2*np.pi*np.cumsum(f*(1+.02*np.sign(np.sin(2*np.pi*61*x))))/SR); M.put(t,(s+.4*np.sin(2*np.pi*np.cumsum(f*2.02)/SR))*np.sin(np.pi*u)**.5*(.6+.4*np.sin(2*np.pi*37*x)),v*F*1.5,pan,.25)
+def slam(t,v=1.): boom(t,v,1); knock(t,v,60); knock(t+.012,v*.8,62); n,x=x_(.7); M.put(t,bp(R.normal(0,1,n),120,2600,1)*np.exp(-x/.05),v*.10,-.1,.7)
+def punch(t,v=.6,ding=1): wood(t-.05,.3); knock(t,v,60); wood(t,v,61); (tri(t+.07,.40,.15) if ding else None)
+def slp(t,v=.5): sw(t-.13,.13,.16,600,4000,0,1); hit('hand-claps',t,60,v*.8,-5,0,.2); knock(t,v*.6)
+# ━━ 片头：起雾的玻璃。竖琴把调子先说一遍，钟琴在很远的地方点一下
+for i in range(4):
+    theme(bar(i),i,lambda t,m,d:harp(t,m,.62 if d>.5 else .54,1.4,'melody')); b,h=CH[PR[i]]; harp(bar(i),b if b>40 else b+12,.36,1.1); harp(bar(i)+B,h[0],.22,.8); harp(bar(i)+2*B,h[1],.20,.8)
+gk(0,90,.30); gk(2.4,86,.24)
+for t0,a,d in((3.0,900,.32),(3.36,1050,.32),(3.72,860,.3),(4.02,980,.2),(4.2,1120,.28)): squeak(t0,d,a,a*1.6,.11); sw(t0,d,.12,500,3000)
+# ━━ 大厅：一条旋律四个人传，一人一拍，亮到谁谁出声
+for i in(4,5): oom(bar(i),PR[i],.8)
+for i in range(6): tick(4.8+i*B,.34 if i%3==0 else .24,i%3==0)
+harp(4.8,71,.50,1.2,'melody'); ln('flute',5.2,74,.38,.62,0,'melody'); ln('bsn',5.6,67,.38,.66,0,'melody'); harp(6.0,78,.56,1.6,'melody'); harp(6.0,66,.36,1.6); ln('cello',6.4,54,.40,.60); ln('flute',6.8,74,.36,.60,0,'melody'); sw(6.55,.62,.2,300,6000,0,1)
+# ━━ 春：钟催；她一路小跑，咔；人到了，头发过一会儿才到
+for i in range(6): tick(7.2+i*.2,.26+.07*i,i%2==0)
+for i,p in enumerate((69,71,73,74,76,78,79,81)): ln('flst',7.98+i*.052,p,.05,.45+.04*i)
+punch(8.4,.7); ln('flute',8.4,86,.34,.70,-1,'melody'); harp(8.4,50,.42); harp(8.42,62,.30)
+sw(8.66,.5,.36,250,3500,-.6); [harp(8.72+i*.042,p,.26+.02*i,.9) for i,p in enumerate((57,61,64,67,69,73,76,79,81,85))]
+for t,p,d,v in((8.98,81,.16,.56),(9.18,85,.14,.58),(9.34,88,.24,.60)): ln('flute',t,p,d,v,0,'melody')
+# ━━ 夏：大管唠叨，插不进嘴
+oom(9.6,'Bm',.62); oom(10.8,'Fs',.62)
+for i,m in enumerate([71,74,73,71,78,76,74,73,74,71,69,71,74,78,80,78,76]): ln('bsst',9.8+i*.1,m-12,.09,.56+.14*(i%4==0),0,'melody')
+ln('bsn',11.56,71,.34,.76,-3,'melody'); [drip(9.66+i*B,760+70*i,.22) for i in range(0,6,2)]; wood(11.56,.4)
+# ━━ 秋：一拍掉一样，竖琴一路往下
+for t0,c in((12.0,'G'),(13.2,'Df')):
+    h=CH[c][1]; pk('pcb',t0,CH[c][0],.5,.5)
+    for i,m in enumerate([h[2]+12,h[1]+12,h[0]+12,h[2],h[1],h[0],h[2]-12,h[1]-12]): harp(t0+i*B/3,m,.60-.025*i,1.3,'melody' if i<4 else 'harp')
+theme(12.0,4,lambda t,m,d:ln('va',t,m-12,d*.98,.55)); theme(13.2,5,lambda t,m,d:ln('va',t,m-12,d*.98,.55))
+for i in range(0,6): tick(12+i*B,.16,0)
+for i,(k,p) in enumerate((('claves',61),('slit-drum',60),('cowbell',63),('woodblock',61),('cajon',61))): hit(k,12.36+i*B,p,.42,-7,-.2,.25)
+tri(13.17,.22); knock(14.0,.42)
+# ━━ 冬：一个长音，咣。又一个长音
+ln('cello',14.4,52,1.12,.98,0,'melody'); ln('cello2',14.4,40,1.12,.66); [tick(14.4+i*B,.20,0) for i in range(3)]; [boom(14.45+i*.3,.34) for i in range(2)]; squeak(15.05,.42,210,330,.05,-.4)
+slam(15.6,.95); sw(15.94,.3,.35,400,3000,.4); boom(15.96,.42); ln('cello',16.2,57,.56,.80,0,'melody'); ln('cello2',16.2,45,.56,.56)
+# ━━ 冬天下班；门合上；一根弦绷直了
+ln('cello',16.8,57,.55,.56); ln('cello',17.38,55,.55,.52); ln('cello2',16.8,45,.55,.5); ln('cello2',17.38,43,.55,.46); [boom(16.9+i*.3,.28) for i in range(3)]; sw(16.85,.3,.14,1500,7000); [tick(16.8+i*B,.22,i==0) for i in range(3)]
+sw(18.24,.22,.3,300,3000,0,1); slam(18.46,1.0); pk('pvn',18.62,81,.85,.4); pk('pvn',18.70,81,.45,.3); pk('pvn',18.78,81,.28,.3); [wood(18.80+i*.2,.10*.7**i,61,.5) for i in range(2)]
+# ━━ 只剩钟
+[tick(19.2+i*B,.42,i%2==0) for i in range(6)]
+for i,p in enumerate((86,81,78,74,69,66,62,57)): harp(20.24+i*.136,p,.34-.022*i,.7)
+# ━━ 顶班：一拍一贴，全是拨弦，笨手笨脚
+for t,m in((21.6,38),(22.0,50),(22.4,45),(22.8,45),(24.0,43),(24.4,50),(24.8,47),(25.2,45),(25.6,52),(26.0,45)): pk('pvc',t,m if m>=43 else 50,.58,.4); pk('pcb',t,m if m<48 else m-12,.5,.4)
+for t,m in((21.6,74),(21.8,76),(22.0,78),(22.4,76),(22.6,73),(24.0,79),(24.2,78),(24.4,74),(25.2,76),(25.4,78),(25.6,79),(26.0,73),(26.2,76)): pk('pvn',t,m,.66,.3,'melody')
+for t in(21.6,22.0,22.4,24.0,24.4): slp(t,.5)
+tri(22.0,.18); squeak(22.95,.47,300,520,.07); hit('slit-drum',23.42,60,.5,-6); [wood(23.56+i*.12,.16,60+i%2) for i in range(4)]
+slp(24.8,.6); squeak(25.0,.17,1300,700,.13)
+for i,t in enumerate((25.2,25.6,26.0)): slp(t,.35); sw(t+.1,.14,.3,300 if i<1 else 1500,7000,0,1); hit(('slit-drum','woodblock','cowbell')[i],t+.14,(60,62,63)[i],.42,-6)
+# ━━ 学春天：竖笛，不准。打卡钟：不算
+oom(26.4,'D',.7)
+for t,m,l,g in((26.4,74,.18,-.5),(26.6,79,.18,.45),(26.8,82,.36,-.7),(27.2,80,.16,.4),(27.38,85,.30,-1.1)): ln('rec',t,m,l,.62,g,'melody')
+tick(27.6,.3); punch(27.82,.6,0); [wood(27.88+i*.045,.15,60+i%2) for i in range(8)]
+for t in(28.3,28.5): ln('bsst',t,38,.15,.8); ln('bsn',t,39,.15,.6)
+# ━━ 掉光：每样有每样的声
 Y={'cac':(235,.95),'can':(1465,.8),'pil':(760,.92),'cab':(330,1.05),'fan':(1420,.85),'bot':(330,1.05),'dus':(1120,1),'umb':(1200,1)}
 for i,nm in enumerate(('cac','can','pil','cab','fan','bot','dus','umb')):
-    y,s=Y[nm]; t=28.85+i*.125+np.sqrt(max(0,1560-60*s-y)/2600); wood(28.85+i*.125,700,.06); v=.34
-    {'cac':lambda:wood(t,420,v),'can':lambda:(bell(t,900,.16,.4),wood(t,1100,v)),'pil':lambda:sw(t-.05,.16,.3,150,1200),'cab':lambda:thud(t,.45,95,.3),'fan':lambda:[wood(t+k*.02,1500,.1) for k in range(5)],'bot':lambda:bell(t,1650,.16,.6),'dus':lambda:sw(t,.12,.2,1000,5000),'umb':lambda:(sw(t,.2,.2,300,3000),wood(t+.08,500,.2))}[nm]()
-sw(29.75,.4,.14,300,2500); thud(30.15,.25,85,.3)
-[tick(29.6+i*.8,.09,i%2==0) for i in range(3)]; bell(29.95,2637,.12,3.2); bell(30.02,3520,.06,3); box(30.35,78,.2,.1,2.4); box(30.75,81,.17,.1,2.4)
-# ---- 顺着线走，拽
-for i in range(9): harp(31.22+i*.08,[62,64,66,67,69,71,73,74,76][i],.2,.4-.08*i,.5,br=.7); wood(31.22+i*.08,1500,.04)
-cello(31.2,45,1.15,.2,-.2,.2); gl(32.0,.34,300,470,.05,-.1); harp(32.02,81,.5,-.1,1,.0,.95); [harp(32.1+i*.075,81+i%2,.16,-.1,.4,0,.95) for i in range(4)]
-# ---- 钥匙
-[tick(32.4+i*B,.08) for i in range(1)]; sw(32.4,.38,.1,800,4000); wood(32.8,1900,.3,-.2); wood(32.84,1200,.25,-.2); bell(32.8,3100,.07,.3)
-wood(33.06,700,.2); wood(33.14,820,.24); thud(33.24,.6,100,.3); wood(33.24,360,.6); sw(33.34,.24,.1,200,1500,0,1); squeak(33.36,.22,260,420,.05)
-# ---- 三个互相看：静，叮
-bell(33.76,2093,.17,1.1); harp(34.22,86,.5,-.1,.9,3,.95); gl(34.22,.3,500,1500,.09); [wood(34.3+i*.09,1100-120*i,.07) for i in range(3)]; sw(34.45,.35,.25,300,7000,0,1); cym(34.3,.14,.5,1)
-# ---- 全开：八小节，四个动机一层层叠上去
-G0=34.8; [harp(G0-.28+i*.02,38+[0,2,4,5,7,9,11][i%7]+12*(i//7),.12+.006*i,-.6+i*.05,1.4) for i in range(26)]
+    y,s=Y[nm]; t=28.85+i*.125+np.sqrt(max(0,1560-60*s-y)/2600)
+    {'cac':lambda:hit('woodblock',t,60,.5,-6),'can':lambda:hit('cowbell',t,60,.5,-6),'pil':lambda:sw(t-.05,.16,.3,150,1200),'cab':lambda:hit('slit-drum',t,61,.6,-5),'fan':lambda:[wood(t+k*.025,.2) for k in range(4)],'bot':lambda:tri(t,.28,0,.5),'dus':lambda:sw(t,.12,.2,1000,5000),'umb':lambda:(sw(t,.2,.2,300,3000),wood(t+.08,.3,61))}[nm]()
+knock(30.15,.25); [tick(29.6+i*.8,.18,i%2==0) for i in range(3)]
+hit('finger-cymbals',29.95,60,.26,-9,.2,.7,None,3.); harp(30.35,78,.30,2.4,'melody'); harp(30.75,81,.26,2.4,'melody')                   # 一颗星：旋律的头两个音，再没往下走
+# ━━ 小橙块顺着线走，拽：大提琴一根弦慢慢往上拧
+[harp(31.22+i*.08,p,.26,.4) for i,p in enumerate((62,64,66,67,69,71,73,74,76))]
+q=Band(1.3,.4); q.add('x','cello'); q.note('x',0,57,1.4,.45,0); [q.bend('x',.15+k*.01,700*(k/100)**1.7,1200) for k in range(101)]; y=q.render('x')[int(.12*SR):int(1.24*SR)]; u=np.linspace(0,1,len(y)); M.put(31.26,level(y,0)*((.12+.88*u**1.6)*np.clip(u/.05,0,1)*np.clip((1-u)/.012,0,1))[:,None],.62,-.1,.25); SC.append([31.3,57,1.1,'tighten'])
+pk('pvn',32.38,81,.4,.3)
+# ━━ 钥匙
+wood(32.8,.35,61,-.2); wood(32.84,.25,60,-.2); hit('woodblock',33.06,61,.35,-5); hit('woodblock',33.14,62,.42,-5); knock(33.24,.75); wood(33.24,.5); squeak(33.36,.22,260,420,.05)
+# ━━ 三个互相看。叮
+tri(33.76,.42,.15,1.6); pk('pvn',34.22,86,.55,.3); squeak(34.24,.24,500,1300,.05); [hit('woodblock',34.3+i*.09,62-i,.12,-8) for i in range(3)]
+[harp(34.42+i*.0165,p,.28+.022*i,1.6) for i,p in enumerate((38,40,42,45,47,50,52,54,57,59,62,64,66,69,71,74,76,78,81,83,86,88,90))]; sw(34.45,.35,.22,300,7000,0,1)
+# ━━ 全开：小提琴群接过旋律。飞过春窗长笛进，飞过夏窗大管进，飞过秋窗竖琴往下掉，落到大全景，冬天的大提琴托住
+G0=34.8
 for i in range(8):
-    t=G0+i*1.2; c=PR[i]; oom(t,c,.42 if i<6 else .3); thud(t,.5 if i<6 else .22,62,.5); [wood(t+k*B,1700,.05,.4) for k in(1,2)]; tick(t,.12); tick(t+B,.08); tick(t+2*B,.08)
-    k=1 if i<6 else .55; theme(t,i,cb,v=.34*k); theme(t,i,bx,oct=12,v=.2*k); theme(t,i,ce,oct=-12,v=.36*k,pan=-.15)
-    spring(t,c,.2*k); (summer(t,c,.12*k) if i in(2,3,4,5) else None); (autumn(t,c,.26*k) if i in(1,2,3,4,5) else None); (winter(t,c,.5*k) if i<7 else None)
-cym(G0,.4,3); cym(37.8,.22,.6,1); cym(38.4,.4,3); sw(34.8,1.1,.4,250,5000); sw(36.0,2.3,.13,500,6000)
-for i in range(16): pop(35.3+i*.055,.12,380+50*(i%6))
-for i in range(22): t=38.5+i*.075; box(t,[74,78,81,86,90,93,98][i%7],.08,R.uniform(-.8,.8),.6)
-[bell(39.3+i*.2,[1175,1480,1760][i],.12,1) for i in range(3)]
-punch(42.2,.65); [(pop(42.32+d*.85,.22,420+60*i)) for i,d in enumerate((0,.12,.2,.3,.36,.42,.5))]; box(42.6,93,.2)
-sw(43.25,.3,.1,800,4000); wood(43.6,700,.12); gl(43.65,.4,350,900,.07); [pop(43.78+i*.08,.26,460+80*i) for i in range(4)]; [box(43.8+i*.07,[81,86,90,93][i],.16) for i in range(4)]
-# ---- 只剩八音盒；它坐下来，钟停了
-[tick(45+i*B,.13,i%3==0) for i in range(4)]
-for t,m,v in ((44.4,74,.2),(45.0,78,.24),(45.8,81,.22),(46.2,76,.2)): box(t,m,v,.1,2.2)
-harp(45.0,50,.2,-.2,2.2); harp(45.4,57,.12); harp(45.8,62,.12); cello(45.0,50,1.4,.18,-.2,.2)
-for i in range(6): wood(45.56+i*.125,1350+150*(i%2),.075,.5-.05*i)
-gl(46.3,.22,420,800,.07,.2); thud(46.54,.3,120,.2); pop(46.55,.12,300)
-box(46.95,78,.2,.1,2); box(47.2,76,.17,.1,2); box(47.45,74,.24,.1,2); harp(47.45,38,.24,-.2,1.6); harp(47.47,50,.18,-.2,1.6); harp(47.5,57,.14); harp(47.53,66,.12); cello(47.4,50,.5,.16,-.2,.1)
-G=([0,33.55,33.62,34.7,34.8,48],[1,1,.75,.75,1,1])
-M.out(H+'/out/music.wav',room=1.3,tone=5200,fade=.35,drive=1.45,gate=G,gain=.86,comp=.3)
+    t=G0+bar(i); c=PR[i]; b,h=CH[c]; k=1. if i<6 else .72; oom(t,c,1.15*k); (boom(t,.42) if i<6 else None); [tick(t+q*B,.20 if q==0 else .13,q==0) for q in range(3)]
+    if i<6: theme(t,i,lambda t,m,d:ln('vn',t,m,d*1.0,.72,-.4 if d>.5 else 0,'melody')); theme(t,i,lambda t,m,d:ln('va',t,m-12,d,.6))
+    else: theme(t,i,lambda t,m,d:ln('flute',t,m,d*.95,.62,0,'melody'))
+    if i<6: ln('vc',t,b+12 if b<43 else b,3*B*.99,.6); ln('cb',t,b if b<46 else b-12,3*B*.99,.5)
+for i in(1,2,3,4,5):                                              # 春：八分音符的小花边
+    h=CH[PR[i]][1]; t=G0+bar(i); [ln('flute',t+j*B/2,p,B/2*.9,.50+.08*(j%2==0)) for j,p in enumerate([h[0]+24,h[1]+12,h[2]+12,h[0]+24,h[1]+24,h[2]+12])]
+for i in(2,3,4,5):                                                # 夏：还在说
+    h=CH[PR[i]][1]; t=G0+bar(i); [ln('bsst',t+j*B/2,p-12,.12,.50+.1*(j%2)) for j,p in enumerate([h[0],h[2],h[1],h[2],h[2]+2,h[2]])]
+for i in(2,3,4,5):                                                # 秋
+    h=CH[PR[i]][1]; t=G0+bar(i); [harp(t+B+j*B/3,m,.50-.03*j,1.2) for j,m in enumerate([h[2]+24,h[1]+24,h[0]+24,h[2]+12,h[1]+12,h[0]+12])]
+for i,(p,q) in enumerate(((57,54),(59,None),(54,57))): t=G0+bar(3+i); ln('cello',t,p,(1.15 if q is None else .78),.72); (ln('cello',t+.8,q,.38,.66) if q else None)     # 冬：对着唱一条低的
+ln('cello',G0+bar(6),52,1.15,.6); ln('cello',G0+bar(7),57,1.1,.55)
+hit('cymbal',38.4-.62,64,.5,-34,0,.4,None,2.)
+[gk(38.5+i*.3,[86,90,93,98][i],.26,(-1)**i*.5) for i in range(4)]
+punch(42.2,.62); [pop(42.32+d*.85,.2,420+60*i) for i,d in enumerate((0,.12,.2,.3,.42))]
+wood(43.6,.2); [pop(43.78+i*.08,.24,460+80*i) for i in range(4)]; [harp(43.8+i*.07,p,.34,1.2) for i,p in enumerate((81,86,90,93))]
+# ━━ 只剩两个人。竖琴把头一句再说一遍，慢下来；它坐下来，钟就不走了
+harp(44.4,74,.40,1.,'melody'); [tick(45+i*B,.26-.04*i,i%3==0) for i in range(4)]
+harp(45.0,50,.32,2.); harp(45.4,57,.20,1.6); harp(45.8,62,.20,1.6); harp(45.0,78,.52,1.8,'melody'); harp(45.8,81,.46,1.6,'melody'); harp(46.25,76,.40,1.4,'melody'); ln('cello2',45.0,50,1.5,.42)
+[hit('woodblock',45.56+i*.125,61+i%2,.12,-8,.5-.05*i) for i in range(6)]; knock(46.54,.22)
+harp(46.95,78,.42,1.4,'melody'); harp(47.2,76,.38,1.4,'melody'); harp(47.46,74,.46,1.8,'melody'); harp(47.46,38,.36,1.8); harp(47.49,50,.30,1.8); harp(47.52,57,.26,1.8); harp(47.55,66,.24,1.8); gk(47.60,86,.20)
+# ── 弹
+S={k:bd.render(k) for k in PZ or('harp','pcb','pvc','pva','pvn')}
+def sing(name):
+    N_=sorted(L[name]); inst=INST[name]; q=Band(D,2,seed=5); q.add('x',inst); sus=not name.endswith('st'); N2=[]
+    for i,(t,p,d,v,g) in enumerate(N_):
+        o=onset(inst,p)*(.85 if sus else .8); prev=N_[i-1][0]+.06 if i and N_[i-1][0]>t-.6 else 0; s=max(t-o,prev); q.note('x',s,p,d+(t-s)+(.03 if sus and i+1<len(N_) and N_[i+1][0]-t-d<.06 else 0),v,.004)
+        for k in range(16): q.bend('x',s+k*.012,100*g*(1 if name=='rec' else max(0,1-k/(9 if g>-2 else 14))))
+        q.bend('x',t+d+.05,0); N2.append((t,p,max(d,.1),v))
+    y=ride(q.render('x'),N2,16,0)
+    return y
+for k in L: S[k]=sing(k)
+MIX=dict(harp=(-1.5,-.15,.35),pcb=(-13,.1,.15),pvc=(-6,.15,.2),pva=(-10,-.2,.2),pvn=(-.5,-.1,.25),flute=(-1,.2,.4),flst=(-3,.2,.3),bsn=(0,.15,.25),bsst=(-1.5,.15,.2),cello=(1.5,-.2,.35),cello2=(-6,-.2,.3),vn=(3.5,-.25,.45),va=(-6,.1,.4),vc=(-9,.2,.35),cb=(-15,.15,.2),rec=(-1.5,.05,.25))
+x=np.arange(len(S['harp']))/SR
+E={'flute':[0,1,35.9,1,36.0,.50,41.9,.50,42.0,1.05,48,1.05],'harp':[0,1,37,1,37.2,.75,42,.75,42.5,1,48,1],'cello':[0,1,38.3,1,38.4,.8,48,.8],'bsst':[0,1,37,1,37.1,.55,48,.55]}
+for k,(db,pan,wet) in MIX.items():
+    if k in S: y=level(S[k],db); y=y*np.interp(x,E[k][::2],E[k][1::2])[:,None] if k in E else y; M.put(0,y,1,pan,wet)
+X=M.dry+.55*room(M.wet,1.5,5200); X*=np.interp(np.arange(len(X))/SR,[34.3,34.8],[.82,1])[:,None]; X=master(X[:int(D*SR)]); t=np.arange(len(X))/SR; X*=np.interp(t,[0,.005,D-.35,D-.02],[0,1,1,0])[:,None]
+write(H+'/out/music.wav',X); json.dump(sorted(SC),open(H+'/out/score.json','w')); print('响度',round(lufs(X),1)); print('每秒',[round(float(20*np.log10(np.sqrt((X[i*SR:(i+1)*SR]**2).mean())+1e-6))) for i in range(D)])

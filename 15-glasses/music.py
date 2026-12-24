@@ -38,6 +38,47 @@ def paper(t,v=.2): n,x=x_(.09); M.put(t,bp(R.normal(0,1,n),1400,7000,1)*np.exp(-
 V={'ink':lambda t,m,d,v:ink(t,m,.55*v),'hose':lambda t,m,d,v:(mar(t,m+12,.4*v),brass(t,m,min(d*.6,.3),.3*v,.2)),'pixel':lambda t,m,d,v:(sq(t,m,min(d*.8,.5),.15*v),sq(t+.06,m+12,.08,.08*v)),'paper':lambda t,m,d,v:box(t,m+12,.4*v),
  'neon':lambda t,m,d,v:saws(t,m,d*.8,.17*v),'red':lambda t,m,d,v:(brass(t,m-12,min(d*.7,.3),.6*v),wood(t,240,.4*v)),'bau':lambda t,m,d,v:(mar(t,m,.55*v),pop(t,.12*v,500)),'wave':lambda t,m,d,v:sham(t,m,.6*v),
  'cub':lambda t,m,d,v:acc(t,m,d*.8,.075*v),'nou':lambda t,m,d,v:cla(t,m,max(.12,d*.8),.4*v),'cray':lambda t,m,d,v:toy(t,m+12,.36*v)}
+# ==== 换真乐器 ====
+# 上面那些算出来的声音只留着当“音量的样子”：每件乐器先照原来的写法悄悄算一遍，量出该有多响，再把真琴推到一样响。
+# 点阵和霓虹两个宇宙本来就是机器声，不换。乐器来自 VCSL、VSCO 2 CE（Versilian Studios，CC0）、Karoryfer（CC0）、dan tranh（VCSL，CC0）。
+sys.path[:0]=[os.path.join(H,'..','lib'),os.path.join(H,'..','lib')]; os.environ['EARSHOT_HOME']=os.path.expanduser('~/.earshot/samples')
+from earshot.band import Band,level,loud,dark
+BD=Band(D,2.5,13); GH={}; EVN={}
+SET=dict(box=('glockenspiel',0,.45,.30,.20),box2=('vibraphone',-12,.40,.38,.20),harp=('folk-harp',0,.62,.38,-.10),cla=('clarinet',0,.62,.35,.15),mar=('marimba',0,.66,.30,0),brass=('trombone',0,.70,.30,.05),
+    ink=('dan-tranh',0,.70,.45,-.1),sham=('strumstick',0,.72,.25,.1),acc=('harmonica',0,.60,.30,.15),toy=('xylophone',0,.55,.25,.15),bell=('hand-chimes',-12,.45,.5,.2),pad=('violas',0,.45,.55,.1),pad2=('cellos',0,.45,.5,-.1),bass=('upright-bass',0,.66,.05,0))
+def ghost(name,f,*a,**k):              # 照旧算一遍，但不进成片，只留着量响度
+    global M
+    keep=M; M=GH.setdefault(name,Mix(D,7)); f(*a,**k); M=keep
+def real(name,t,m,d,v,ref):
+    ins,oct,base,_,_=SET[name]
+    if name not in EVN: BD.add(name,ins); EVN[name]=[]
+    m=int(m)+oct
+    if name=='box' and m<79: return
+    for q in(m,m-12,m+12,m-24,m+24):
+        r=BD.src[name][3].get('range') or [0,127]
+        if r[0]<=q<=r[1] and q not in BD.src[name][3].get('silent_keys',()): break
+    EVN[name].append(t); BD.note(name,t,q,d,float(np.clip(base*(.55+.45*v/ref),.12,.95)),human=.003)
+_box,_harp,_cla,_mar,_brass,_ink,_sham,_acc,_toy,_bell,_pad,_bass=box,harp,cla,mar,brass,ink,sham,acc,toy,bell,pad,bass
+def box(t,m,v=.3,pan=.2,d=1.6): ghost('box',_box,t,m,v,pan,d); real('box',t,m,d,v,.35); real('box2',t,m,d,v,.35)
+def harp(t,m,v=.35,pan=-.1,d=1.8,bend=0,br=.42): ghost('harp',_harp,t,m,v,pan,d,bend,br); real('harp',t,m,d,v,.28)
+def cla(t,m,d,v=.22,gl=0,pan=.15,vib=1): ghost('cla',_cla,t,m,d,v,gl,pan,vib); real('cla',t-.03,m,d+.05,v,.35)
+def mar(t,m,v=.4,pan=0,wet=.35): ghost('mar',_mar,t,m,v,pan,wet); real('mar',t,m,.8,v,.45)
+def brass(t,m,d,v=.4,pan=0): ghost('brass',_brass,t,m,d,v,pan); real('brass',t-.02,m,d+.05,v,.45)
+def ink(t,m,v=.5): ghost('ink',_ink,t,m,v); real('ink',t,m-12,2.,v,.5); real('ink',t+.012,m,1.6,v*.8,.5)
+def sham(t,m,v=.4): ghost('sham',_sham,t,m,v); real('sham',t,m,.8,v,.5)
+def acc(t,m,d,v=.12): ghost('acc',_acc,t,m,d,v); real('acc',t-.04,m,d+.06,v,.07)
+def toy(t,m,v=.3): ghost('toy',_toy,t,m,v); real('toy',t,m,.5,v,.33)
+def bell(t,f=1960,v=.25,d=1.4,pan=.2):
+    m=69+12*np.log2(f/440)
+    if abs(m-round(m))<.02 and d>1.: ghost('bell',_bell,t,f,v,d,pan); real('bell',t,round(m),d,v,.18)      # 有音高的才换，门铃和小磕碰照旧
+    else: _bell(t,f,v,d,pan)
+def pad(t,ms,d,v=.05,a=.6):
+    ghost('pad',_pad,t,ms,d,v,a)
+    for m in ms: real('pad2' if m<55 else 'pad',t-.05,m,d+.25,v,.03)
+def bass(t,m,d,v=.34): ghost('bass',_bass,t,m,d,v); real('bass',t,m,d,v,.34)
+KIT=[]; _thud,_clap,_hat=thud,clap,hat
+def thud(t,v=.6,f=70,d=.5): KIT.append((t,36,.62,.3)) if f==58 else _thud(t,v,f,d)
+def hat(t,v=.07): KIT.append((t,42,.34,.1))
 # ---- 0–4 画眼镜 ----
 def pen(t,d,v=.09): n,x=x_(d); M.put(t,bp(R.normal(0,1,n),1800,6500,1)*np.clip(x/.03,0,1)*np.clip((d-x)/.05,0,1)*(.6+.4*np.sin(TAU*(5+3*x)*x)),v,-.05,.2)
 pen(.4,.55); pen(.97,.1); pen(1.1,.55); bell(1.9,2350,.12,1.2); bell(2.02,3136,.09,1.4); pad(.5,[43,50,59],3.0,.028,1.2)
@@ -105,4 +146,13 @@ for a,f,p in((54.5,2900,-.5),(55.05,3500,.5),(56.3,3000,-.4),(57.0,3400,.45)): b
 pop(55.3,.3,420); thud(55.75,.14,160,.1); box(55.6,86,.42,.05,2.2); harp(55.6,67,.3); harp(55.6,43,.26); box(56.1,83,.22); box(56.6,91,.26)
 sw(57.6,.5,.08,300,1500); pad(57.7,[43,55,59,66],1.7,.03,.4); bell(58.5,2350,.13,1.4); bell(58.62,3136,.1,1.4)
 for a,m in((58.1,79),(58.35,83),(58.6,86),(59.0,91)): box(a,m,.24,.1,1.6)
-M.out(H+'/out/music.wav',room=1.2,tone=5600,fade=.5,drive=1.35,gain=.66,comp=.22)
+# ==== 真乐器进来 ====
+BD.add('kit','brush-kit'); [BD.note('kit',t,n,d,v,human=.004) for t,n,v,d in KIT]
+for k in EVN:
+    g=GH['box' if k=='box2' else 'pad' if k=='pad2' else k]; x=BD.render(k)[:M.N]; want=loud(g.dry)
+    x=x/loud(x)*want*{'box':.42,'box2':.80,'pad':1.0,'pad2':.8,'bass':.8,'harp':1.15,'brass':1.1,'acc':1.3,'ink':1.7,'mar':1.5,'sham':1.7,'toy':1.5,'cla':1.4}.get(k,1.)
+    x={'brass':lambda y:dark(y,3200),'acc':lambda y:dark(y,3000),'toy':lambda y:dark(y,5500),'box':lambda y:dark(y,6500)}.get(k,lambda y:y)(x); M.put(0,x,1,SET[k][4],SET[k][3]); print(k,SET[k][0],len(EVN[k]),'个音')
+x=BD.render('kit')[:M.N]; M.put(0,x/loud(x)*.05,1,0,.12)
+M.out(H+'/out/music.wav',room=1.2,tone=5600,fade=.5,drive=.5,gain=.8,comp=.12)
+from play import finish; finish(H+'/out/music.wav',FF)
+import json; json.dump(sorted([[round(t,3),n,round(min(d,2),3),'melody' if p=='box2' or p in('ink','mar','brass','sham','acc','cla','toy') else 'bass' if p=='bass' else 'chord'] for t,n,d,p in BD.score if p not in('kit','box')]),open(H+'/out/score.json','w'))

@@ -19,13 +19,17 @@
 |---|---|
 | lib/three.module.min.js、lib/three.core.min.js | Three.js r180，Copyright 2010-2025 Three.js Authors，MIT，https://github.com/mrdoob/three.js |
 
-## 乐器采样
+## 乐器录音
 
-除了另外注明的，都是 CC BY 3.0，https://creativecommons.org/licenses/by/3.0/ 。片子里做了变调、裁剪和混音。
+录音没放进仓库，太大，`earshot get` 会去原作者那里下。片子里做了变调、裁剪和混音。
 
-| 文件夹 | 来源 |
+| 许可 | 录音 |
 |---|---|
-| samples/piano | Salamander Grand Piano，Alexander Holm 录制，取自 https://github.com/Tonejs/audio |
-| 没放进仓库，太大 | 《夜班的人》的钢琴：Salamander Grand Piano V3，Alexander Holm 录制，CC BY 3.0，https://github.com/sfzinstruments/SalamanderGrandPiano |
-| 同上 | 低音提琴 Sneakybass、鼓刷 Swirly Drums，Karoryfer Samples，CC0，https://github.com/sfzinstruments/karoryfer.sneakybass 和 https://github.com/sfzinstruments/karoryfer.swirly-drums |
-| samples/cello | tonejs-instruments，Nicholaus P. Brosowsky 整理，https://github.com/nbrosowsky/tonejs-instruments |
+| CC BY 3.0，https://creativecommons.org/licenses/by/3.0/ | Salamander Grand Piano V3，Alexander Holm，https://github.com/sfzinstruments/SalamanderGrandPiano |
+| CC BY 4.0，https://creativecommons.org/licenses/by/4.0/ | jRhodes3d，Jeff Learman，https://github.com/sfzinstruments/jlearman.jRhodes3d |
+| CC BY 4.0 | MTG Solo Saxophones，MTG (UPF) / kinwie，https://github.com/sfzinstruments/MTG.SoloSax |
+| CC0 | VCSL 和 VSCO 2 CE，Versilian Studios，https://github.com/sgossner/VCSL 和 https://github.com/sgossner/VSCO-2-CE |
+| CC0 | Emilyguitar、Sneakybass、Swirly Drums、Cithara Barbarica，Karoryfer Samples，https://github.com/sfzinstruments |
+| CC0 | 大提琴，Karoryfer Samples 和 bigcat Instruments，https://github.com/sfzinstruments/karoryfer-bigcat.cello |
+| CC0 | Virtuosity Drums，Versilian Studios 和 Karoryfer Samples，https://github.com/sfzinstruments/virtuosity_drums |
+| CC0 | 二胡 https://github.com/sfzinstruments/aliexpress-erhu ，班卓琴 https://github.com/sfzinstruments/ganjo ，拍手跺脚 https://github.com/sfzinstruments/body_percussion |

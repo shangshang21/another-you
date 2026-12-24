@@ -1,14 +1,16 @@
-# 《还差一版》：三味线、拍子木、箫、太鼓。停住的时候只剩茶水和鱼漂。一拍半秒，民谣五声音阶，旋律原创
-import sys,os; H=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.join(H,'..','lib')); from snd import *
+# 《还差一版》：三味线、箫、太鼓、拍子木。停住的时候只剩茶水和鱼漂。一拍半秒，民谣五声音阶，旋律原创。
+# 找不到能随便用的真三味线和尺八录音，用的是近亲：弦音用越南筝，和日本筝是一家；拨子打在皮上的那一下用班卓琴，它也是蒙皮的拨弦琴；箫的位置用低音竖笛，滑音和颤音自己弯。
+#   班卓 ganjo（itsclipping），CC0     筝、竖笛、大鼓、响棒 VCSL（Versilian Studios），CC0
+import sys,os; H=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.join(H,'..','lib')); from snd import *; sys.path.insert(0,os.path.join(H,'..','lib')); from play import Band,finish; import json,re
 D=48; M=Mix(D,1831); R=M.rng
 def x_(d): n=int(d*SR); return n,np.arange(n)/SR
-def sham(t,m,v=.42,d=1.1,pan=0,bend=0,tap=1.):   # 三味线：拨子打在皮上，弦带一点沙
-    y=pluck(R,m,d,.85,bend); n=len(y); x=np.arange(n)/SR; b=np.tanh(y*3.2)*.38; b=bp(b,900,6000,1)*np.exp(-x/.22); k=bp(R.normal(0,1,n),500,2600,1)*np.exp(-x/.012)*.9+np.sin(2*np.pi*205*x)*np.exp(-x/.035)*.55; M.put(t,y*np.exp(-x/.55)+b*.8+k*tap*.55,v,pan,.16)
-def ki(t,v=.4,f=1450,pan=0): n,x=x_(.22); M.put(t,(np.sin(2*np.pi*f*x)+.7*np.sin(2*np.pi*f*1.52*x)+.4*np.sin(2*np.pi*f*2.71*x))*np.exp(-x/.03)+R.normal(0,.5,n)*np.exp(-x/.002),v,pan,.55)   # 拍子木
+SH,FL,TK,KI=[],[],[],[]
+def sham(t,m,v=.42,d=1.1,pan=0,bend=0,tap=1.): SH.append((t,m,d,v,pan,bend))
+def ki(t,v=.4,f=1450,pan=0): KI.append((t,f,v))   # 拍子木：两根硬木头对敲
 def tok(t,f=620,v=.25,pan=0): n,x=x_(.12); M.put(t,(np.sin(2*np.pi*f*x)+.4*np.sin(2*np.pi*f*2.6*x))*np.exp(-x/.022)+R.normal(0,.25,n)*np.exp(-x/.003),v,pan,.2)
-def taiko(t,v=.8,f=56,d=1.6): M.put(t,drum(R,f,d,.9),v,0,.35)
+def taiko(t,v=.8,f=56,d=1.6): TK.append((t,f,d,v))
 def rim(t,v=.3): tok(t,340,v,.2)
-def fl(t,m,d,v=.32,sl=-1.5,pan=.1): M.put(t,flute(R,m,d,1.1,sl),v,pan,.7)
+def fl(t,m,d,v=.32,sl=-1.5,pan=.1): FL.append((t,m,d,v,sl)) if m<88 else M.put(t,flute(R,m,d,1.1,sl),v,pan,.7)
 def sw(t,d=.3,v=.2,a=600,b=5000,pan=0,up=0): n,x=x_(d); u=x/d; M.put(t,bp(R.normal(0,1,n),a,b,1)*(np.sin(np.pi*u)**1.5 if not up else u**2.2*np.clip((1-u)*12,0,1)),v,pan,.2)
 def gl(t,d,a,c,v=.15,pan=0): n,x=x_(d); u=x/d; M.put(t,np.sin(2*np.pi*np.cumsum(a*(c/a)**(u**1.2))/SR)*np.sin(np.pi*u)**.6,v,pan,.3)
 def drip(t,f=900,v=.35,pan=0): n,x=x_(.22); M.put(t,np.sin(2*np.pi*np.cumsum(f*(1+1.1*np.clip(x/.07,0,1)))/SR)*np.exp(-x/.045)*np.clip(x/.002,0,1),v,pan,.9)
@@ -43,7 +45,7 @@ def tune(t0,notes,v=.42,b=.25,oct=0,drone=1):
     return t
 A1=[(69,1),(69,1),(72,1),(74,1),(72,1),(69,1),(67,2)]; A2=[(65,1),(67,1),(69,1),(65,1),(62,2),(0,2)]; A3=[(69,1),(69,1),(72,1),(74,1),(77,1),(74,1),(72,2)]; A4=[(74,1),(72,1),(69,1),(67,1),(69,2),(62,2)]
 tune(6.5,A1); tune(8.5,A2[:6],.42); 
-for i in range(7): sham(6.5+i*.5,[38,45][i%2],.26,.8,-.25); rim(6.75+i*.5,.11)
+for i in range(4): sham(6.5+i*1.,[38,45][i%2],.28,1.4,-.25); rim(7.25+i*1.,.10)
 for i in range(8): sw(6.5+i*.25,.22,.1,300,2200,-.2 if i%2 else .1)
 sw(8.25,.5,.42,200,2500)
 gl(8.55,.42,500,900,.07); tok(9.0,780,.5,.4); [tok(9.0+.24*i+.12,620,.14*.6**i,.4) for i in range(1,5)]; tok(9.55,980,.4); sw(9.25,.3,.12); taiko(9.0,.3,80,.5)
@@ -56,7 +58,7 @@ board(12.5,.4,.5); sw(12.62,.35,.1); tok(13.05,520,.42); taiko(13.05,.25,90,.4);
 for i,t in enumerate((14.5,14.58,14.67)): tok(t,300-30*i,.4); taiko(t,.3,75,.5); sw(t,.1,.12,1500,8000)
 # 掸灰、换姿势
 tune(14.75,A3); tune(16.75-.0,[(74,1)]); 
-for i in range(5): sham(14.75+i*.5,[38,45][i%2],.25,.8,-.25)
+for i in range(3): sham(14.75+i*1.,[38,45][i%2],.27,1.4,-.25)
 for i in range(6): [sw(14.5+i*.4+.14+j*.06,.07,.12,2500,9000,-.6+i*.24) for j in range(4)]; tok(14.5+i*.4+.1,430,.16,-.6+i*.24)
 sw(16.85,.35,.3,1500,8000)
 for i in range(4): ki(17+i*.5,.42,1450 if i<3 else 1250); taiko(17+i*.5,.32,75,.6)
@@ -105,18 +107,55 @@ for i,m in enumerate((69,69,72,74)): crunch(40.75+i*.25,.12 if i%2 else .2); sha
 for i,m in enumerate((72,69)): crunch(41.75+i*.125,.1); sham(41.75+i*.125,m,.22,.6)
 # 天黑：同一条旋律，慢一倍，箫
 peel(42.0,.5); n,x=x_(6); M.put(42,bp(R.normal(0,1,n),250,900,1)*(.5+.5*np.sin(2*np.pi*x/3.1-1.5))*np.clip(x/.6,0,1),.045,0,.4)
-u=42.2
-for m,d in ((69,.32),(69,.32),(72,.32),(74,.62),(72,.32),(69,.32),(67,.85)): fl(u,m,d*.94,.36,-1 if d>.5 else 0); u+=d
-for t,m in ((42.2,50),(42.84,57),(43.48,46),(44.1,53),(44.6,48)): sham(t,m,.24,2.2,-.2,0,.5)
+for t,m,d,k in ((42.25,69,.62,-2),(42.95,72,.30,0),(43.27,74,1.02,-1),(44.38,72,.26,0),(44.66,69,.28,0),(44.96,67,1.15,-1)): fl(t,m,d,.36,k)
+for t,m in ((42.2,50),(43.27,46),(44.96,48)): sham(t,m,.26,2.4,-.2)
 for i,m in enumerate((86,93)): n,x=x_(2); M.put(43.27+i*.07,(np.sin(2*np.pi*hz(m)*x)+.3*np.sin(2*np.pi*hz(m)*2.76*x))*np.exp(-x/.45),.1,.3,.9)
 # 水开了
 simmer(44.8,47.9,.09,26); 
 for i in range(18): t=44.95+i*.051; tok(t,1900+300*(i%3),.1*(1-i/26),0)
 n,x=x_(1.3); M.put(44.95,bp(R.normal(0,1,n),2500,8000,1)*np.sin(np.pi*x/1.3),.06,.1,.3)
 n,x=x_(.95); M.put(45.92,(bp(R.normal(0,1,n),900,4500,1)*.5+np.sin(2*np.pi*np.cumsum(420+500*(x/.95)+90*np.sin(2*np.pi*23*x))/SR)*.12)*np.clip(x/.05,0,1)*np.clip((.95-x)/.06,0,1),.16,-.4,.35)
-for t,m in ((45.25,69),(45.5,69),(45.75,72),(46.0,74),(46.25,72),(46.5,69),(46.75,67),(47.0,69)): sham(t,m,.27,1.4,.1,0,.6)
-for t,m in ((45.25,50),(45.75,57),(46.25,53),(46.75,48)): sham(t,m,.2,1.6,-.25,0,.5)
+for t,m in ((46.25,69),(46.5,72),(46.75,74),(47.02,69)): sham(t,m,.30,1.4,.1)
 for i,m in enumerate((38,50,57,62,66,69)): sham(47.3+i*.035,m,.26,.9,(i-2.5)*.15,0,.3)
 ki(47.3,.22,1450)
 G=([0,30.72,30.8,31.76,31.79,38.5,38.62,38.8,48],[1,1,.12,.12,1,1,.0,1,1])
-M.out(H+'/out/music.wav',room=1.1,tone=5200,fade=.35,drive=1.5,gate=G,gain=.95,comp=.32)
+
+# ———— 四样真乐器，一起弹 ————
+L=os.path.expanduser('~/.earshot/samples/'); VC=L+'VCSL/'; h=np.random.default_rng(3); NN={n:i for i,n in enumerate(('C','C#','D','D#','E','F','F#','G','G#','A','A#','B'))}
+src={}
+for f in sorted(os.listdir(L+'ganjo/Common')):
+    q=re.match(r'Banjo_Common - ([A-G]#?)(\d)(?:_\d+)?\.wav$',f)
+    if q: src.setdefault(NN[q[1]]+12*int(q[2]),[]).append(f)
+K=sorted(src); UP=5; sf='<global>\nampeg_release=.18 ampeg_decay=.9 ampeg_sustain=35 amp_veltrack=85\n'
+for k in range(36,92):
+    c=min(K,key=lambda c:abs(c+UP-k)); rr=src[c][:4]
+    for a,f in enumerate(rr): sf+=f'<region> sample={L}ganjo/Common/{f} lokey={k} hikey={k} pitch_keycenter={c} seq_length={len(rr)} seq_position={a+1}\n'
+open(H+'/out/shami.sfz','w').write(sf)
+bd=VC+'Membranophones/Struck Membranophones/Bass Drum 1/BDrumNew_hit_v'; sf='<global>\nloop_mode=one_shot ampeg_release=.4\n'
+for lo,hi,v in ((0,45,2),(46,80,3),(81,108,5),(109,127,7)):
+    for a in(1,2): sf+=f'<region> sample={bd}{v}_rr{a}_Sum.wav lokey=36 hikey=84 pitch_keycenter=60 lovel={lo} hivel={hi} seq_length=2 seq_position={a}\n'
+open(H+'/out/taiko.sfz','w').write(sf)
+BD=Band(D,3); BD.inst('zh',L+'_fix/dan-tranh-tuned.sfz',200); BD.inst('sham',H+'/out/shami.sfz',128); BD.inst('fl',VC+'Aerophones/Edge-blown Aerophones/Baroque Bass Recorder - Sustain.sfz',32); BD.inst('hi',VC+'Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder - Sustain.sfz',32); BD.inst('taiko',H+'/out/taiko.sfz',128); BD.inst('ki',VC+'Idiophones/Struck Idiophones/Claves.sfz',64)
+SC=[]
+for t,m,d,v,p,b in SH:
+    e=h.normal(0,.004); BD.on('sham',t+e,m,.3,min(1,.30+v*1.25)); q=m if m>=47 else m+12; BD.on('zh',t+e+.004,min(q,84),max(d,.45),min(1,.34+v*1.2))
+    if q!=m: BD.on('zh',t+e+.02,q+7,max(d,.45),.40)
+    if b: [BD.bend('zh',t+.03+k*.01,100*b*min(1,k*.01/.2)) for k in range(26)]; BD.bend('zh',t+.55,0)
+    SC.append([round(t,3),m,round(d,3),'melody' if m>=60 else 'low'])
+def blow(name,L_):
+    for t,m,d,v,sl in L_:
+        BD.on(name,t,m,d,.62); SC.append([round(t,3),m,round(d,3),'melody'])
+        for k in range(int((d+.2)/.01)):                      # 起音从下面顶上来，长音过一会儿才开始晃，越晃越开
+            x=k*.01; BD.bend(name,t+x,100*sl*.6*np.exp(-x/.06)+38*np.clip((x-.3)/.5,0,1)*np.sin(2*np.pi*4.8*x))
+blow('fl',[n for n in FL if n[1]<=79]); blow('hi',[n for n in FL if n[1]>79])
+for t,f,d,v in TK: BD.on('taiko',t+h.normal(0,.003),int(round(np.clip(60+9*np.log2(f/60),40,80))),.5,np.clip(.16+v*.74,.1,1))
+for i,(t,f,v) in enumerate(KI): BD.on('ki',t,60+i%2,.3,np.clip(.35+v*.8,.1,1))
+def fit(name,L_,peak):                                     # 每样乐器的音量，按原来写的轻重对回去
+    x=BD.render(name); a=[v*peak/np.abs(x[int(t*SR):int((t+min(d,.5))*SR)]).max() for t,d,v in L_]; g=float(np.median(a)); print(name,len(L_),round(20*np.log10(g),1)); return x*g
+S=fit('sham',[(t,d,v) for t,m,d,v,p,b in SH],.85); S=S-.35*lp(S,120,1)
+Z=fit('zh',[(t,d,v) for t,m,d,v,p,b in SH],1.9); Z=np.tanh(Z*1.1)/1.1; M.put(0,Z,1,wet=.24); M.put(0,S,.50,wet=.12); M.put(0,fit('taiko',[(t,.4,v) for t,f,d,v in TK],1.),1,wet=.30); M.put(0,fit('ki',[(t,.2,v) for t,f,v in KI],1.3),1,wet=.5)
+for nm,Ls in(('fl',[n for n in FL if n[1]<=79]),('hi',[n for n in FL if n[1]>79])):
+    x=fit(nm,[(t,d,v) for t,m,d,v,sl in Ls],.75); g=np.zeros(len(x)); y=np.arange(len(x))/SR
+    for t,m,d,v,sl in Ls: g=np.maximum(g,np.interp(y,[t-.01,t+.05,t+d*.45,t+d,t+d+.22],[0,.85,1,.62,0]))   # 气息：推起来，再松下去
+    M.put(0,x*g[:,None],1,.08,.55)
+json.dump(sorted(SC),open(H+'/out/score.json','w')); M.out(H+'/out/music.wav',room=1.2,tone=5200,fade=.35,drive=.45,gate=G,comp=.22); finish(H+'/out/music.wav',FF)
