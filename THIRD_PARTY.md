@@ -21,9 +21,11 @@
 
 ## 乐器采样
 
-都是 CC BY 3.0，https://creativecommons.org/licenses/by/3.0/ 。片子里做了变调、裁剪和混音。
+除了另外注明的，都是 CC BY 3.0，https://creativecommons.org/licenses/by/3.0/ 。片子里做了变调、裁剪和混音。
 
 | 文件夹 | 来源 |
 |---|---|
 | samples/piano | Salamander Grand Piano，Alexander Holm 录制，取自 https://github.com/Tonejs/audio |
+| 没放进仓库，太大 | 《夜班的人》的钢琴：Salamander Grand Piano V3，Alexander Holm 录制，CC BY 3.0，https://github.com/sfzinstruments/SalamanderGrandPiano |
+| 同上 | 低音提琴 Sneakybass、鼓刷 Swirly Drums，Karoryfer Samples，CC0，https://github.com/sfzinstruments/karoryfer.sneakybass 和 https://github.com/sfzinstruments/karoryfer.swirly-drums |
 | samples/cello | tonejs-instruments，Nicholaus P. Brosowsky 整理，https://github.com/nbrosowsky/tonejs-instruments |
