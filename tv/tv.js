@@ -23,7 +23,7 @@ const at = (v) => (Date.now() / 1000) % v.duration; // 每个宇宙都不等人�
 const gap = (v) => { const d = at(v) - v.currentTime, D = v.duration; return d - Math.round(d / D) * D; };
 let lag = .12; // 跳一次大概要花多久：量出来，下次就提前这么多，落地时正好对上钟点
 const seek = (v, ahead = lag) => { if (v.duration) { v._t = now(); v.currentTime = (at(v) + ahead) % v.duration; } };
-function load(r, f) { r.f = f; r.bad = 0; r.v.muted = true; r.v.playbackRate = 1; r.v.src = `../video/${f.id}.mp4`; r.v.load(); }
+function load(r, f) { r.f = f; r.bad = 0; r.v.muted = true; r.v.playbackRate = 1; r.v.src = `v/${f.id}.mp4`; r.v.load(); }
 for (const r of [live, spare]) {
   r.v.addEventListener('loadedmetadata', () => seek(r.v));
   r.v.addEventListener('seeked', () => { if (r === live && r.v._t) lag = clamp(lag * .4 + (now() - r.v._t) * .6, .05, 2); });
