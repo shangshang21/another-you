@@ -3,7 +3,7 @@ const calmQ = matchMedia('(prefers-reduced-motion:reduce)');
 const films = await fetch('../films.json').then((r) => r.json());
 const NONE = { id: 'none', no: '----', who: '没有信号' };
 
-/* ---------- 洗牌袋：九部放完再重洗；隔几袋混进一个没有信号的台 ---------- */
+/* ---------- 洗牌袋：放完一轮再重洗；隔几袋混进一个没有信号的台 ---------- */
 let bag = [], last = null, bags = 0;
 function draw() {
   if (!bag.length) {

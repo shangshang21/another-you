@@ -1,5 +1,5 @@
 const F = await (await fetch('films.json')).json(), $ = (s, r = document) => r.querySelector(s), wall = $('#wall'), box = $('#box'), v = $('#v');
-const font = { '01-ink': 'F01', '02-hose': 'F02', '03-pixel': 'F03', '04-paper': 'F04', '05-neon': 'F05', '06-red': 'F06', '07-bauhaus': 'F06', '08-wave': 'F04', '09-cubism': 'F06' }, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const font = { '01-ink': 'F01', '02-hose': 'F02', '03-pixel': 'F03', '04-paper': 'F04', '05-neon': 'F05', '06-red': 'F06', '07-bauhaus': 'F06', '08-wave': 'F04', '09-cubism': 'F06', '10-nouveau': 'F05', '11-shadow': 'F04', '12-crayon': 'F02', '13-clay': 'F02', '14-block': 'F06', '15-glasses': 'F04' }, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 F.forEach((f, i) => {
   const b = document.createElement('button'); b.className = 'w'; b.style.setProperty('--f', font[f.id]);

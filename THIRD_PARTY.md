@@ -13,6 +13,12 @@
 | LXGWWenKai-Medium.ttf | 霞鹜文楷 | Copyright 2021-2025 LXGW, https://github.com/lxgw/LxgwWenKai ；Copyright 2020 The Klee Project Authors |
 | Heavy.ttf | Noto Sans SC | (c) 2014-2021 Adobe, with Reserved Font Name 'Source' |
 
+## 代码
+
+| 文件 | 来源 |
+|---|---|
+| lib/three.module.min.js、lib/three.core.min.js | Three.js r180，Copyright 2010-2025 Three.js Authors，MIT，https://github.com/mrdoob/three.js |
+
 ## 乐器采样
 
 都是 CC BY 3.0，https://creativecommons.org/licenses/by/3.0/ 。片子里做了变调、裁剪和混音。
