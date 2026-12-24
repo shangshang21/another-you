@@ -19,13 +19,15 @@ function draw() {
 /* ---------- 两卷片子轮流用：一卷在放，一卷先备好下一台 ---------- */
 const reel = () => { const v = document.createElement('video'); Object.assign(v, { muted: true, loop: true, playsInline: true, preload: 'auto', tabIndex: -1 }); v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); $('#reels').append(v); return { v, f: null }; };
 let live = reel(), spare = reel();
-const at = (v) => (Date.now() / 1000) % v.duration; // 每个宇宙都不等人：播到哪儿只看现在几点
+const at = (v) => { const t = Date.now() / 1000 + (v._o || 0), D = v.duration; return ((t % D) + D) % D; }; // 每个宇宙都不等人：播到哪儿只看现在几点
+// 只有网慢的时候例外。往片子中间跳，等于让慢网络再从头取一次，雪花会没完没了。那就从手边有的地方接着放，把这一台的钟拨到这里
+const hold = (v) => { if (v.duration) v._o = v.currentTime - Date.now() / 1000; };
 const gap = (v) => { const d = at(v) - v.currentTime, D = v.duration; return d - Math.round(d / D) * D; };
 let lag = .12; // 跳一次大概要花多久：量出来，下次就提前这么多，落地时正好对上钟点
 const seek = (v, ahead = lag) => { if (v.duration) { v._t = now(); v.currentTime = (at(v) + ahead) % v.duration; } };
-function load(r, f) { r.f = f; r.bad = 0; r.v.muted = true; r.v.playbackRate = 1; r.v.src = `v/${f.id}.mp4`; r.v.load(); }
+function load(r, f) { r.f = f; r.bad = 0; r.v.muted = true; r.v.playbackRate = 1; r.v._o = 0; r.v._slow = false; r.v._l = now(); r.v.src = `v/${f.id}.mp4`; r.v.load(); }
 for (const r of [live, spare]) {
-  r.v.addEventListener('loadedmetadata', () => seek(r.v));
+  r.v.addEventListener('loadedmetadata', () => { if (now() - r.v._l > 1.2) { r.v._slow = true; hold(r.v); } else seek(r.v); });
   r.v.addEventListener('seeked', () => { if (r === live && r.v._t) lag = clamp(lag * .4 + (now() - r.v._t) * .6, .05, 2); });
   r.v.addEventListener('error', () => { if (r.f && r.v.getAttribute('src')) { r.bad = 1; setTimeout(() => { if (r.bad) { const f = r.f; load(r, f); if (r === live && state !== 'none') play(); } }, 1500); } });
 }
@@ -49,7 +51,7 @@ function tune(f, len = .34) {
   live.v.pause();
   if (f === NONE) { mix(); return; }
   if (spare.f === f) [live, spare] = [spare, live]; else load(live, f);
-  spare.v.pause(); if (live.v.readyState > 0 && Math.abs(gap(live.v)) > .2) seek(live.v);
+  spare.v.pause(); if (live.v._slow) hold(live.v); else if (live.v.readyState > 0 && Math.abs(gap(live.v)) > .2) seek(live.v);
   play(); mix();
 }
 function settle() {
@@ -66,27 +68,30 @@ function watch(t) { // 每一帧看一眼片子走得对不对
     if (t - since < minSnow) return;
     if (ch === NONE) return settle();
     const ok = v.readyState >= 3 && !v.seeking && !v.paused && v.duration;
-    if (!ok) { seen = 0; if (t - Math.max(since, v._t || 0, rescue) > 4 && !document.hidden) { rescue = t; if (v.readyState && !v.seeking) seek(v); else if (v.networkState !== 2 || t - since > 9) load(live, ch); play(); } return; } // 卡太久：重跳一次，还不行就重新取
+    if (!ok) { seen = 0; if (t - Math.max(since, v._t || 0, rescue) > 4 && !document.hidden) { rescue = t; if (v.readyState && !v.seeking) { v._slow = true; hold(v); } else if (v.networkState !== 2 || t - since > 9) load(live, ch); play(); } return; } // 卡太久：重跳一次，还不行就重新取
+    if (v._slow && !seen) hold(v);
     if (Math.abs(gap(v)) > 1 && tries < 2) { tries++; seek(v); return; }
     if (!seen) { seen = v.currentTime + 1e-6; return; }
     if (v.currentTime !== seen) settle();
   } else if (state === 'on') {
     if (v.readyState < 3 && !v.seeking) { stall ||= t; if (t - stall > .35) { state = 'snow'; root.dataset.state = 'snow'; since = t; minSnow = .2; seen = 0; mix(); } } else stall = 0;
+    if (v._slow && Math.abs(gap(v)) > .12) hold(v);
     const g = gap(v), a = Math.abs(g);
     if (a > 1.2 && !v.seeking && t - (v._t || 0) > 6) seek(v); else { const r = a > .12 ? 1 + Math.sign(g) * .04 : a < .04 ? 1 : v.playbackRate; if (r !== v.playbackRate) v.playbackRate = r; }
   }
 }
 setInterval(() => { // 备着的那卷停在原地，时间走远了就挪一挪，保证换过去时手边有画面
   const v = spare.v; if (document.hidden || !spare.f || !v.duration || v.seeking || state === 'snow') return;
+  if (v._slow) return;
   const want = at(v); let end = -1; for (let i = 0; i < v.buffered.length; i++) if (v.buffered.start(i) <= want && v.buffered.end(i) > want) end = v.buffered.end(i);
   if (end < Math.min(want + 2.5, v.duration - .1) || Math.abs(gap(v)) > 12) seek(v, 1);
 }, 1000);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { live.v.pause(); ctx?.suspend(); return; }
   ctx?.resume(); if (state === 'none') return;
-  state = 'snow'; root.dataset.state = 'snow'; since = now(); minSnow = .15; seen = tries = 0; seek(live.v); play(); mix();
+  state = 'snow'; root.dataset.state = 'snow'; since = now(); minSnow = .15; seen = tries = 0; if (live.v._slow) hold(live.v); else seek(live.v); play(); mix();
 });
-addEventListener('pageshow', (e) => { if (e.persisted) { state = ch === NONE ? 'none' : 'snow'; since = now(); tries = 0; if (ch !== NONE) { seek(live.v); play(); } } });
+addEventListener('pageshow', (e) => { if (e.persisted) { state = ch === NONE ? 'none' : 'snow'; since = now(); tries = 0; if (ch !== NONE) { if (live.v._slow) hold(live.v); else seek(live.v); play(); } } });
 
 /* ---------- 声音：换台的咔、雪花的沙沙，都是现合成的 ---------- */
 let ctx = null, vol = 0, touched = false, master, hiss, noise;
